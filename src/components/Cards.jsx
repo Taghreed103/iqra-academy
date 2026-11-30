@@ -8,7 +8,7 @@ export function SectionHead({ eyebrow, title, sub, center = false }) {
   return (
     <div className={`mb-12 max-w-2xl ${center ? 'mx-auto text-center' : ''}`}>
       {eyebrow && <Reveal><span className="eyebrow">{eyebrow}</span></Reveal>}
-      <SplitTitle text={title} className="mt-4 text-3xl font-extrabold leading-tight md:text-[44px]" />
+      <SplitTitle text={title} className="mt-4 text-3xl font-black leading-tight md:text-[44px]" />
       {sub && <Reveal i={1}><p className="muted mt-4 text-lg">{sub}</p></Reveal>}
     </div>
   )

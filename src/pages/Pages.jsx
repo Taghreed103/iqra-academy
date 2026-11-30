@@ -15,7 +15,7 @@ function PageHero({ eyebrow, title, sub, image }) {
       <div className="wrap relative grid items-center gap-10 md:grid-cols-[1.2fr_1fr]">
         <div className="space-y-5">
           <Reveal><span className="inline-flex rounded-full bg-white/10 px-4 py-1.5 text-xs font-bold">{eyebrow}</span></Reveal>
-          <SplitTitle as="h1" text={title} className="text-4xl font-extrabold md:text-5xl" />
+          <SplitTitle as="h1" text={title} className="text-4xl font-black md:text-5xl" />
           {sub && <Reveal i={2}><p className="max-w-xl text-lg text-white/80">{sub}</p></Reveal>}
         </div>
         {image && <Reveal i={1}><img src={img(image)} alt="" width="560" height="400" fetchPriority="high" className="mx-auto w-full max-w-md rounded-3xl animate-float" /></Reveal>}
@@ -32,9 +32,9 @@ export function About() {
   return (
     <>
       <PageHero eyebrow={t('about')} title={L({ ar: 'عن أكاديمية اقرأ', en: 'About Iqra Academy' })} sub={L({ ar: 'أكاديمية أونلاين متخصصة في تحفيظ القرآن الكريم وتعليم التجويد والعلوم الشرعية، مع نخبة من المعلمين المجازين بالسند.', en: 'An online academy specialized in Quran memorization, Tajweed and Islamic studies, with a select team of teachers certified with sanad.' })} image="scene-ijazah" />
-      <section className="wrap -mt-10 relative z-10"><Reveal className="card grid grid-cols-2 gap-6 p-8 shadow-xl md:grid-cols-4">{[[50, { ar: 'معلم مجاز', en: 'Certified teachers' }], [1200, { ar: 'طالب', en: 'Students' }], [15, { ar: 'دولة', en: 'Countries' }], [8, { ar: 'سنين خبرة', en: 'Years' }]].map(([n, l], k) => <div key={k} className="text-center"><div className="text-4xl font-extrabold text-[var(--link)]"><Counter to={n} prefix="+" /></div><div className="muted text-sm">{L(l)}</div></div>)}</Reveal></section>
+      <section className="wrap -mt-10 relative z-10"><Reveal className="card grid grid-cols-2 gap-6 p-8 shadow-xl md:grid-cols-4">{[[50, { ar: 'معلم مجاز', en: 'Certified teachers' }], [1200, { ar: 'طالب', en: 'Students' }], [15, { ar: 'دولة', en: 'Countries' }], [8, { ar: 'سنين خبرة', en: 'Years' }]].map(([n, l], k) => <div key={k} className="text-center"><div className="text-4xl font-black text-[var(--link)]"><Counter to={n} prefix="+" /></div><div className="muted text-sm">{L(l)}</div></div>)}</Reveal></section>
       <section className="wrap grid gap-6 py-24 md:grid-cols-2">
-        {mv.map(([h, d, ic], i) => <Reveal key={i} i={i} className="h-full"><Tilt className="card h-full p-8"><img src={img(ic)} alt="" width="80" height="80" loading="lazy" className="size-20" /><h2 className="mt-4 text-2xl font-extrabold">{L(h)}</h2><p className="muted mt-3 leading-loose">{L(d)}</p></Tilt></Reveal>)}
+        {mv.map(([h, d, ic], i) => <Reveal key={i} i={i} className="h-full"><Tilt className="card h-full p-8"><img src={img(ic)} alt="" width="80" height="80" loading="lazy" className="size-20" /><h2 className="mt-4 text-2xl font-black">{L(h)}</h2><p className="muted mt-3 leading-loose">{L(d)}</p></Tilt></Reveal>)}
       </section>
       <section className="bg-[var(--surface)] py-24">
         <div className="wrap grid items-center gap-12 md:grid-cols-2">
@@ -90,14 +90,14 @@ export function TeacherProfile() {
       <div className="space-y-8">
         <Reveal className="card flex flex-col gap-6 p-6 sm:flex-row">
           <img src={img(x.photo)} alt={L(x.name)} width="288" height="288" className="size-44 rounded-3xl bg-mint object-cover" />
-          <div className="space-y-3"><span className="eyebrow">{L({ ar: 'مجاز بالسند', en: 'Certified with sanad' })}</span><h1 className="text-3xl font-extrabold">{L(x.name)}</h1><p className="muted">{L(x.role)}</p><div className="flex flex-wrap items-center gap-4 text-sm"><span className="flex items-center gap-1"><Stars /><b>{x.rating}</b> ({x.reviews} {t('reviews')})</span><span>{x.students} {t('students')}</span><span>{x.years} {t('years')}</span></div></div>
+          <div className="space-y-3"><span className="eyebrow">{L({ ar: 'مجاز بالسند', en: 'Certified with sanad' })}</span><h1 className="text-3xl font-black">{L(x.name)}</h1><p className="muted">{L(x.role)}</p><div className="flex flex-wrap items-center gap-4 text-sm"><span className="flex items-center gap-1"><Stars /><b>{x.rating}</b> ({x.reviews} {t('reviews')})</span><span>{x.students} {t('students')}</span><span>{x.years} {t('years')}</span></div></div>
         </Reveal>
         <Reveal i={1} className="card p-8"><h2 className="text-xl font-bold">{L({ ar: 'نبذة', en: 'About' })}</h2><p className="muted mt-3 leading-loose">{L(x.bio)}</p></Reveal>
         <Reveal i={2}><Testimonials /></Reveal>
       </div>
       <aside className="lg:sticky lg:top-28 h-fit">
         <Reveal className="card space-y-5 p-6 shadow-xl">
-          <div className="text-3xl font-extrabold text-[var(--link)]">{x.price} {t('egp')} <span className="muted text-sm font-normal">{t('perSession')} · 45 min</span></div>
+          <div className="text-3xl font-black text-[var(--link)]">{x.price} {t('egp')} <span className="muted text-sm font-normal">{t('perSession')} · 45 min</span></div>
           <Magnetic><Link to={`/book?teacher=${x.id}`} className="btn btn-cta w-full">{t('book')}</Link></Magnetic>
           <a href="https://wa.me/201021012724" target="_blank" rel="noopener noreferrer" className="btn btn-ghost w-full">{L({ ar: 'تواصل واتساب', en: 'WhatsApp us' })}</a>
           <p className="muted text-center text-xs">{L({ ar: 'إلغاء مجاني قبل الحصة بـ 12 ساعة', en: 'Free cancellation up to 12 hours before' })}</p>
@@ -122,7 +122,7 @@ export function Pricing() {
           <Reveal key={p.id} i={i} className="h-full"><Tilt className={`card relative h-full p-8 ${p.popular ? 'border-brand ring-2 ring-brand' : ''}`}>
             {p.popular && <span className="absolute -top-3 start-8 rounded-full bg-cta px-3 py-1 text-xs font-bold text-white">{L({ ar: 'الأكثر طلبًا', en: 'Most popular' })}</span>}
             <h2 className="text-xl font-bold">{L(p.name)}</h2>
-            <div className="my-5 text-5xl font-extrabold">{p.price}<span className="muted ms-2 text-base font-normal">{t('egp')} {t('perMonth')}</span></div>
+            <div className="my-5 text-5xl font-black">{p.price}<span className="muted ms-2 text-base font-normal">{t('egp')} {t('perMonth')}</span></div>
             <ul className="mb-8 space-y-3 text-sm">{[{ ar: `${p.sessions} حصص شهريًا`, en: `${p.sessions} sessions / month` }, { ar: 'معلم مجاز بالسند', en: 'Teacher certified with sanad' }, { ar: 'تقرير شهري لولي الأمر', en: 'Monthly parent report' }, { ar: 'إلغاء في أي وقت', en: 'Cancel anytime' }].map((x, k) => <li key={k} className="flex items-center gap-2"><Check size={18} className="text-[var(--link)]" />{L(x)}</li>)}</ul>
             <Link to={`/book?plan=${p.id}`} className={`btn w-full ${p.popular ? 'btn-cta' : 'btn-ghost'}`}>{L({ ar: 'اشترك', en: 'Subscribe' })}</Link>
           </Tilt></Reveal>
@@ -174,13 +174,13 @@ export function Book() {
   if (step === 3) return (
     <section className="wrap py-20 text-center">
       <motion.img initial={{ scale: 0.6, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: 'spring', stiffness: 180, damping: 14 }} src={img('scene-booking-success')} alt="" width="560" height="400" className="mx-auto w-full max-w-md" />
-      <h1 className="mt-6 text-3xl font-extrabold">{L({ ar: 'تم الحجز بنجاح 🎉', en: 'Booking confirmed 🎉' })}</h1>
+      <h1 className="mt-6 text-3xl font-black">{L({ ar: 'تم الحجز بنجاح 🎉', en: 'Booking confirmed 🎉' })}</h1>
       <p className="muted mx-auto mt-3 max-w-lg">{L({ ar: `حصتك التجريبية مع ${T.name.ar} يوم ${slot}. ابعت تأكيد على واتساب علشان المعلم يضيفك للجروب.`, en: `Your trial with ${T.name.en} on ${slot}. Send a WhatsApp confirmation so the teacher can add you to the group.` })}</p>
       <div className="mt-8 flex flex-wrap justify-center gap-3"><a href={wa} target="_blank" rel="noopener noreferrer" className="btn btn-cta">{L({ ar: 'أكّد على واتساب', en: 'Confirm on WhatsApp' })}</a><Link to="/" className="btn btn-ghost">{t('home')}</Link></div>
     </section>)
   return (
     <section className="wrap max-w-4xl py-16">
-      <h1 className="text-3xl font-extrabold md:text-4xl">{L({ ar: 'احجز حصتك التجريبية المجانية', en: 'Book your free trial session' })}</h1>
+      <h1 className="text-3xl font-black md:text-4xl">{L({ ar: 'احجز حصتك التجريبية المجانية', en: 'Book your free trial session' })}</h1>
       <ol className="my-8 grid grid-cols-3 gap-2" aria-label="Steps">{steps.map((s, i) => <li key={i} aria-current={i === step ? 'step' : undefined} className="space-y-2"><div className="h-1.5 overflow-hidden rounded-full bg-[var(--subtle)]"><motion.div className="h-full bg-brand" animate={{ width: i <= step ? '100%' : '0%' }} transition={{ duration: 0.6 }} /></div><span className={`text-sm font-bold ${i <= step ? 'text-[var(--link)]' : 'muted'}`}>{i + 1}. {L(s)}</span></li>)}</ol>
       <AnimatePresence mode="wait">
         <motion.div key={step} initial={{ opacity: 0, x: isAr ? -40 : 40 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: isAr ? 40 : -40 }} transition={{ duration: 0.4, ease: [0.16, 1, 0.3, 1] }}>
@@ -202,5 +202,5 @@ export function Book() {
 
 export function NotFound() {
   const { L, t } = usePrefs()
-  return <section className="wrap py-24 text-center"><img src={img('state-404')} alt="" width="344" height="276" className="mx-auto w-80" /><h1 className="mt-6 text-3xl font-extrabold">{L({ ar: 'الصفحة مش موجودة', en: 'Page not found' })}</h1><Link to="/" className="btn btn-primary mt-6">{t('home')}</Link></section>
+  return <section className="wrap py-24 text-center"><img src={img('state-404')} alt="" width="344" height="276" className="mx-auto w-80" /><h1 className="mt-6 text-3xl font-black">{L({ ar: 'الصفحة مش موجودة', en: 'Page not found' })}</h1><Link to="/" className="btn btn-primary mt-6">{t('home')}</Link></section>
 }

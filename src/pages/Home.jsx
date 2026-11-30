@@ -14,7 +14,7 @@ export function Stats() {
     <section aria-label="Stats" className="wrap -mt-12 relative z-10">
       <Reveal className="card grid grid-cols-2 gap-6 p-8 shadow-xl md:grid-cols-4">
         {s.map(([n, p, l], k) => (
-          <div key={k} className="text-center"><div className="text-4xl font-extrabold text-[var(--link)]">{n % 1 ? n : <Counter to={n} prefix={p} />}</div><div className="muted mt-1 text-sm">{L(l)}</div></div>
+          <div key={k} className="text-center"><div className="text-4xl font-black text-[var(--link)]">{n % 1 ? n : <Counter to={n} prefix={p} />}</div><div className="muted mt-1 text-sm">{L(l)}</div></div>
         ))}
       </Reveal>
     </section>
@@ -47,7 +47,7 @@ export function CTA() {
     <section className="wrap pb-24">
       <Reveal className="relative overflow-hidden rounded-[32px] bg-deep p-10 text-white pattern md:p-16">
         <div className="relative z-10 max-w-xl space-y-5">
-          <SplitTitle text={L({ ar: 'أول حصة علينا، جرّب بنفسك', en: 'Your first session is on us' })} className="text-3xl font-extrabold md:text-5xl" />
+          <SplitTitle text={L({ ar: 'أول حصة علينا، جرّب بنفسك', en: 'Your first session is on us' })} className="text-3xl font-black md:text-5xl" />
           <p className="text-lg text-white/80">{L({ ar: '20 دقيقة مجانًا مع معلم مجاز تختاره، من غير أي التزام.', en: '20 free minutes with a certified teacher of your choice, no commitment.' })}</p>
           <Magnetic><Link to="/book" className="btn btn-cta h-14 px-8 text-base">{t('book')}</Link></Magnetic>
         </div>
@@ -82,7 +82,7 @@ export default function Home() {
         <div className="wrap relative grid items-center gap-12 lg:grid-cols-2">
           <div className="space-y-7">
             <Reveal><span className="inline-flex items-center gap-2 rounded-full bg-white/10 px-4 py-1.5 text-xs font-bold"><span className="size-2 animate-pulse rounded-full bg-gold" />{L({ ar: 'أكاديمية أونلاين لتحفيظ القرآن الكريم', en: 'Online Quran memorization academy' })}</span></Reveal>
-            <h1 className="text-4xl font-extrabold leading-[1.2] md:text-6xl">
+            <h1 className="text-4xl font-black leading-[1.2] md:text-6xl">
               <SplitTitle as="span" text={L({ ar: 'اتعلّم القرآن', en: 'Learn the Quran' })} className="block" />
               <SplitTitle as="span" text={L({ ar: 'بإتقان من بيتك', en: 'with mastery, from home' })} className="block text-gold" />
             </h1>
@@ -153,7 +153,7 @@ export default function Home() {
         <Reveal className="card grid items-center gap-10 overflow-hidden p-8 md:grid-cols-2 md:p-12">
           <img src={img('scene-family')} alt={L({ ar: 'عائلة بتقرأ القرآن مع بعض', en: 'A family reading Quran together' })} width="560" height="400" loading="lazy" className="w-full rounded-3xl" />
           <div className="space-y-5">
-            <SplitTitle text={L({ ar: 'متابعة كاملة لولي الأمر', en: 'Full visibility for parents' })} className="text-3xl font-extrabold" />
+            <SplitTitle text={L({ ar: 'متابعة كاملة لولي الأمر', en: 'Full visibility for parents' })} className="text-3xl font-black" />
             <ul className="space-y-3">{[{ ar: 'تقرير بعد كل حصة على واتساب', en: 'Report after every session on WhatsApp' }, { ar: 'لوحة متابعة للحفظ والحضور', en: 'Dashboard for memorization and attendance' }, { ar: 'حسابات كل أولادك في مكان واحد', en: "All your children's accounts in one place" }].map((x, k) => <li key={k} className="flex items-center gap-3"><span className="grid size-7 place-items-center rounded-full bg-brand text-white"><Check size={16} /></span>{L(x)}</li>)}</ul>
             <Link to="/book" className="btn btn-primary">{t('book')}</Link>
           </div>

@@ -1,9 +1,15 @@
 @import "tailwindcss";
+@font-face { font-family: "Thmanyah Sans"; src: url("/fonts/thmanyahsans-Light.woff2") format("woff2"); font-weight: 300; font-style: normal; font-display: swap; }
+@font-face { font-family: "Thmanyah Sans"; src: url("/fonts/thmanyahsans-Regular.woff2") format("woff2"); font-weight: 400; font-style: normal; font-display: swap; }
+@font-face { font-family: "Thmanyah Sans"; src: url("/fonts/thmanyahsans-Medium.woff2") format("woff2"); font-weight: 500; font-style: normal; font-display: swap; }
+@font-face { font-family: "Thmanyah Sans"; src: url("/fonts/thmanyahsans-Bold.woff2") format("woff2"); font-weight: 700; font-style: normal; font-display: swap; }
+@font-face { font-family: "Thmanyah Sans"; src: url("/fonts/thmanyahsans-Black.woff2") format("woff2"); font-weight: 900; font-style: normal; font-display: swap; }
+
 @custom-variant dark (&:where(.dark, .dark *));
 
 /* KYAN tokens · Iqra brand */
 @theme {
-  --font-sans: "Alexandria", "Thmanyah Sans", system-ui, sans-serif;
+  --font-sans: "Thmanyah Sans", "Alexandria", system-ui, sans-serif;
   --font-quran: "Amiri", serif;
   --color-brand: #006643;
   --color-brand-600: #004D33;
