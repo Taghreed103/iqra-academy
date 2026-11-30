@@ -91,9 +91,9 @@ export default function Home() {
               <Magnetic><Link to="/book" className="btn btn-cta h-14 px-7 text-base">{t('book')}</Link></Magnetic>
               <Link to="/teachers" className="btn btn-light h-14 px-7">{L({ ar: 'تصفح المعلمين', en: 'Browse teachers' })}</Link>
             </Reveal>
-            <Reveal i={4} className="flex items-center gap-3">
-              <div className="flex -space-x-3 rtl:space-x-reverse">{['avatar-girl-khimar', 'avatar-boy', 'avatar-mother', 'avatar-teen-boy'].map((a) => <img key={a} src={img(a)} alt="" width="40" height="40" className="size-10 rounded-full border-2 border-night bg-mint" />)}</div>
-              <div className="text-sm"><b>{L({ ar: '+1200 طالب سعيد', en: '1,200+ happy students' })}</b><div className="flex items-center gap-1 text-gold"><Stars /><span className="text-white/70">4.9</span></div></div>
+            <Reveal i={4} className="flex items-center gap-4 pt-2">
+              <div className="flex shrink-0 [&>*+*]:-ms-3">{['avatar-girl-khimar', 'avatar-boy', 'avatar-mother', 'avatar-teen-boy'].map((a) => <img key={a} src={img(a)} alt="" width="40" height="40" className="size-10 rounded-full border-2 border-night bg-mint" />)}</div>
+              <div className="space-y-1.5 text-sm"><b className="block">{L({ ar: '+1200 طالب سعيد', en: '1,200+ happy students' })}</b><div className="flex items-center gap-2 text-gold"><Stars /><span className="text-white/75">4.9</span></div></div>
             </Reveal>
           </div>
           <motion.div style={{ y: yImg }} className="relative">
