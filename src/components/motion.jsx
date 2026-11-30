@@ -26,7 +26,7 @@ export function SplitTitle({ text, className = '', as = 'h2' }) {
   return (
     <H className={className} initial="h" whileInView="s" viewport={{ once: true }} aria-label={text}>
       {words.map((w, k) => (
-        <span key={k} aria-hidden="true" className="inline-block overflow-hidden pb-[0.12em] align-bottom">
+        <span key={k} aria-hidden="true" className="inline-block overflow-hidden pt-[0.25em] pb-[0.2em] -mt-[0.25em] -mb-[0.2em] align-bottom">
           <motion.span className="inline-block" variants={reduce ? {} : { h: { y: '110%' }, s: { y: 0, transition: { duration: 0.9, ease, delay: k * 0.06 } } }}>{w}</motion.span>
           {k < words.length - 1 && ' '}
         </span>
