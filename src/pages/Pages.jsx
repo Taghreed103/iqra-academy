@@ -7,6 +7,8 @@ import { Reveal, SplitTitle, Tilt, Magnetic, Counter } from '../components/motio
 import { SectionHead, TeacherCard, PathCard, Stars } from '../components/Cards'
 import { Check, Plus } from '../components/Icons'
 import { Testimonials, CTA } from './Home'
+import { saveRequest } from '../lib/db'
+import { rememberMine } from './Extra'
 
 function PageHero({ eyebrow, title, sub, image }) {
   return (
@@ -159,13 +161,14 @@ export function Book() {
   const [step, setStep] = useState(0)
   const [f, setF] = useState({ path: sp.get('path') || 'hifz', teacher: sp.get('teacher') || 'ahmed', slot: '', who: 'child', name: '', phone: '', email: '' })
   const [err, setErr] = useState({})
+  const [ref, setRef] = useState('')
   const set = (k, v) => setF((s) => ({ ...s, [k]: v }))
   const steps = [{ ar: 'المسار', en: 'Path' }, { ar: 'المعلم والميعاد', en: 'Teacher & time' }, { ar: 'بياناتك', en: 'Your details' }]
   const T = teachers.find((x) => x.id === f.teacher)
   const next = () => {
     if (step === 1 && !f.slot) return setErr({ slot: L({ ar: 'اختار ميعاد', en: 'Pick a time' }) })
     if (step === 2) { const e = {}; if (f.name.trim().length < 2) e.name = L({ ar: 'اكتب الاسم', en: 'Enter a name' }); if (!/^\+?[\d\s]{8,}$/.test(f.phone)) e.phone = L({ ar: 'رقم موبايل غير صحيح', en: 'Invalid phone number' }); if (f.email && !/^\S+@\S+\.\S+$/.test(f.email)) e.email = L({ ar: 'إيميل غير صحيح', en: 'Invalid email' }); setErr(e); if (Object.keys(e).length) return
-      try { const all = JSON.parse(localStorage.getItem('iqra-bookings') || '[]'); all.push({ ...f, at: new Date().toISOString() }); localStorage.setItem('iqra-bookings', JSON.stringify(all)) } catch {} }
+      saveRequest({ type: 'trial', name: f.name.trim(), phone: f.phone.trim(), email: f.email.trim() || null, who: f.who, path: f.path, teacher: f.teacher, slot: f.slot, lang: isAr ? 'ar' : 'en' }).then((r) => { rememberMine(r); setRef(r.ref) }) }
     setErr({}); setStep((s) => s + 1); scrollTo({ top: 0, behavior: 'smooth' })
   }
   const slot = f.slot ? f.slot.split('|')[isAr ? 0 : 1] : ''
@@ -174,7 +177,7 @@ export function Book() {
   if (step === 3) return (
     <section className="wrap py-20 text-center">
       <motion.img initial={{ scale: 0.6, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: 'spring', stiffness: 180, damping: 14 }} src={img('scene-booking-success')} alt="" width="560" height="400" className="mx-auto w-full max-w-md" />
-      <h1 className="mt-6 text-3xl font-black">{L({ ar: 'تم الحجز بنجاح 🎉', en: 'Booking confirmed 🎉' })}</h1>
+      <h1 className="mt-6 text-3xl font-black">{L({ ar: 'تم الحجز بنجاح 🎉', en: 'Booking confirmed 🎉' })}</h1>{ref && <p className="mt-2 font-bold">{L({ ar: 'رقم الحجز', en: 'Booking ref' })}: {ref}</p>}
       <p className="muted mx-auto mt-3 max-w-lg">{L({ ar: `حصتك التجريبية مع ${T.name.ar} يوم ${slot}. ابعت تأكيد على واتساب علشان المعلم يضيفك للجروب.`, en: `Your trial with ${T.name.en} on ${slot}. Send a WhatsApp confirmation so the teacher can add you to the group.` })}</p>
       <div className="mt-8 flex flex-wrap justify-center gap-3"><a href={wa} target="_blank" rel="noopener noreferrer" className="btn btn-cta">{L({ ar: 'أكّد على واتساب', en: 'Confirm on WhatsApp' })}</a><Link to="/" className="btn btn-ghost">{t('home')}</Link></div>
     </section>)

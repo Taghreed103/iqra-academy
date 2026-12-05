@@ -27,7 +27,6 @@
   --animate-float: float 6s ease-in-out infinite;
   --animate-marquee: marquee 40s linear infinite;
   @keyframes float { 50% { transform: translateY(-12px) } }
-  @keyframes cta-nudge { 0%, 55%, 100% { translate: 0 } 65% { translate: 4px 0 } 75% { translate: -4px 0 } 85% { translate: 2px 0 } }
   @keyframes marquee { to { transform: translateX(var(--mq, -50%)) } }
 }
 
@@ -59,9 +58,7 @@
   .muted { color: var(--ink-2); }
   .eyebrow { @apply inline-flex items-center gap-2 rounded-full px-3.5 py-1.5 text-xs font-bold tracking-wide; background: color-mix(in oklab, var(--color-brand) 12%, transparent); color: var(--link); }
   .btn { @apply inline-flex items-center justify-center gap-2 rounded-xl px-5 h-12 font-bold text-[15px] select-none; transition: transform .35s var(--ease-spring), background-color .2s, box-shadow .3s; }
-  .btn:active { transform: scale(.96); }
   .btn-cta { background: var(--color-cta); color: #fff; box-shadow: 0 10px 24px -10px rgb(181 71 8 / .6); }
-  .btn-cta { animation: cta-nudge 2.6s var(--ease-expo) infinite; }
   .btn-cta:hover, .btn-cta:focus-visible { background: var(--color-cta-600); animation-play-state: paused; }
   .btn-primary { background: var(--color-brand); color: #fff; }
   .btn-primary:hover { background: var(--color-brand-600); }

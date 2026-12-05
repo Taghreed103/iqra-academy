@@ -4,6 +4,7 @@ import { AnimatePresence, motion } from 'motion/react'
 import { Header, Footer, FloatingWhatsApp } from './components/Layout'
 import Home from './pages/Home'
 import { usePrefs } from './lib/prefs'
+import { trackVisit } from './lib/db'
 
 const P = () => import('./pages/Pages')
 const About = lazy(() => P().then((m) => ({ default: m.About })))
@@ -27,6 +28,7 @@ const titles = { '/checkout': ['pricing'], '/contact': ['contact'], '/': ['home'
 export default function App() {
   const loc = useLocation()
   const { t, lang } = usePrefs()
+  useEffect(() => { if (loc.pathname !== '/admin') trackVisit(loc.pathname, lang) }, [loc.pathname])
   useEffect(() => { window.scrollTo({ top: 0, behavior: 'instant' }); const k = titles[loc.pathname]; document.title = `${t('brand')}${k ? ' · ' + t(k[0]) : ''}`; const m = document.querySelector('meta[name=description]'); if (m && desc[loc.pathname]) m.setAttribute('content', desc[loc.pathname]); document.getElementById('main')?.focus({ preventScroll: true }) }, [loc.pathname, lang, t])
   return (
     <>

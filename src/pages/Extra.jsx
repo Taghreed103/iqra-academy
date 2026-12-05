@@ -1,32 +1,33 @@
-import { useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { usePrefs } from '../lib/prefs'
 import { img, teachers, plans, paths } from '../lib/data'
-import { useAdmin, login, logout, seedDemo } from '../lib/admin'
+import { useAdmin, login, logout, isToday } from '../lib/admin'
+import { hasDB, saveRequest, listRequests, updateRequest, deleteRequest, visitStats, onRequestsChange, trackRequest } from '../lib/db'
 
-/* ---------- Simple local "orders" store (demo, saved in this browser) ---------- */
-const KEY = 'iqra-orders'
 export const STATUSES = ['received', 'paid', 'confirmed', 'scheduled', 'completed', 'cancelled']
 export const S_LABEL = {
   received: { ar: 'تم الاستلام', en: 'Received' }, paid: { ar: 'تم الدفع (تجريبي)', en: 'Paid (test)' },
   confirmed: { ar: 'مؤكد', en: 'Confirmed' }, scheduled: { ar: 'تمت الجدولة', en: 'Scheduled' },
   completed: { ar: 'مكتمل', en: 'Completed' }, cancelled: { ar: 'ملغي', en: 'Cancelled' },
 }
-const load = () => { try { return JSON.parse(localStorage.getItem(KEY) || '[]') } catch { return [] } }
-const save = (all) => { try { localStorage.setItem(KEY, JSON.stringify(all)) } catch {} }
 const COUPONS = { IQRA10: 0.10, FAMILY15: 0.15 }
+const MINE = 'iqra-my-refs'
+const myRefs = () => { try { return JSON.parse(localStorage.getItem(MINE) || '[]') } catch { return [] } }
+export const rememberMine = (r) => { try { localStorage.setItem(MINE, JSON.stringify([{ ref: r.ref, phone: r.phone, type: r.type, at: r.created_at }, ...myRefs()].slice(0, 20))) } catch {} }
+const waLink = (phone, text) => `https://wa.me/${phone.replace(/\D/g, '').replace(/^0(?=1)/, '20')}?text=${encodeURIComponent(text)}`
 
-function Wrap({ title, sub, children }) {
-  return <section className="wrap max-w-4xl py-16"><h1 className="text-3xl font-black md:text-4xl">{title}</h1>{sub && <p className="muted mt-3">{sub}</p>}<div className="mt-10">{children}</div></section>
+function Wrap({ title, sub, children, wide }) {
+  return <section className={`wrap ${wide ? '' : 'max-w-4xl'} py-16`}><h1 className="text-3xl font-black md:text-4xl">{title}</h1>{sub && <p className="muted mt-3">{sub}</p>}<div className="mt-10">{children}</div></section>
 }
 function Badge({ s, L }) {
   const c = s === 'cancelled' ? 'bg-red-100 text-red-700' : s === 'completed' ? 'bg-brand text-white' : 'bg-brand-100 text-brand'
-  return <span className={`rounded-full px-3 py-1 text-xs font-bold ${c}`}>{L(S_LABEL[s])}</span>
+  return <span className={`whitespace-nowrap rounded-full px-3 py-1 text-xs font-bold ${c}`}>{L(S_LABEL[s] || S_LABEL.received)}</span>
 }
 
-/* ---------- Checkout for monthly plans: cart summary, coupon, payment (simulated) ---------- */
+/* ---------- Checkout for monthly plans ---------- */
 export function Checkout() {
-  const { L, t } = usePrefs()
+  const { L, t, lang } = usePrefs()
   const [sp] = useSearchParams()
   const [plan, setPlan] = useState(sp.get('plan') || 'standard')
   const [teacher, setTeacher] = useState('ahmed')
@@ -34,23 +35,23 @@ export function Checkout() {
   const [code, setCode] = useState(''); const [applied, setApplied] = useState(null); const [cErr, setCErr] = useState('')
   const [pay, setPay] = useState('card')
   const [f, setF] = useState({ name: '', phone: '', email: '' }); const [err, setErr] = useState({})
-  const [done, setDone] = useState(null)
+  const [busy, setBusy] = useState(false); const [done, setDone] = useState(null)
   const P = plans.find((p) => p.id === plan); const T = teachers.find((x) => x.id === teacher)
   const disc = applied ? Math.round(P.price * COUPONS[applied]) : 0
   const total = P.price - disc
   const apply = () => { const k = code.trim().toUpperCase(); if (COUPONS[k]) { setApplied(k); setCErr('') } else { setApplied(null); setCErr(L({ ar: 'كود الخصم غير صحيح', en: 'Invalid coupon code' })) } }
-  const submit = () => {
+  const submit = async () => {
     const e = {}
     if (f.name.trim().length < 2) e.name = L({ ar: 'اكتب الاسم', en: 'Enter a name' })
     if (!/^\+?[\d\s]{8,}$/.test(f.phone)) e.phone = L({ ar: 'رقم موبايل غير صحيح', en: 'Invalid phone number' })
     if (f.email && !/^\S+@\S+\.\S+$/.test(f.email)) e.email = L({ ar: 'إيميل غير صحيح', en: 'Invalid email' })
     setErr(e); if (Object.keys(e).length) return
-    const o = { id: 'IQ-' + Date.now().toString().slice(-6), plan, teacher, path, pay, coupon: applied, price: P.price, discount: disc, total, ...f, status: 'received', history: [{ s: 'received', at: new Date().toISOString() }] }
-    if (pay !== 'cash') { o.status = 'paid'; o.history.push({ s: 'paid', at: new Date().toISOString() }) }
-    const all = load(); all.unshift(o); save(all); setDone(o); scrollTo({ top: 0 })
+    setBusy(true)
+    const row = await saveRequest({ type: 'order', name: f.name.trim(), phone: f.phone.trim(), email: f.email.trim() || null, plan, teacher, path, pay, coupon: applied, price: P.price, discount: disc, total, lang, status: pay === 'cash' ? 'received' : 'paid' })
+    rememberMine(row); setBusy(false); setDone(row); scrollTo({ top: 0 })
   }
   if (done) return (
-    <Wrap title={L({ ar: 'تم استلام طلبك 🎉', en: 'Order received 🎉' })} sub={L({ ar: `رقم الطلب ${done.id}. هنأكد مع المعلم ونبعتلك الجدول على واتساب.`, en: `Order ${done.id}. We'll confirm with the teacher and send your schedule on WhatsApp.` })}>
+    <Wrap title={L({ ar: 'تم استلام طلبك 🎉', en: 'Order received 🎉' })} sub={L({ ar: `رقم الطلب ${done.ref}. هنأكد مع المعلم ونبعتلك الجدول على واتساب.`, en: `Order ${done.ref}. We'll confirm with the teacher and send your schedule on WhatsApp.` })}>
       <div className="card p-6"><div className="flex flex-wrap items-center justify-between gap-3"><b>{L(P.name)} · {L(T.name)}</b><Badge s={done.status} L={L} /></div><p className="muted mt-2 text-sm">{L({ ar: 'الإجمالي', en: 'Total' })}: <b>{done.total} {t('egp')}</b>{done.coupon && ` · ${done.coupon}`}</p></div>
       <div className="card mt-6 p-6"><b>{L({ ar: 'ممكن يعجبك كمان', en: 'You may also like' })}</b><p className="muted mt-2 text-sm">{L({ ar: 'أضف مسار التجويد لطفلك بخصم 15% بكود FAMILY15.', en: 'Add the Tajweed path for your child with 15% off using FAMILY15.' })}</p><Link to="/paths" className="btn btn-ghost mt-4">{t('paths')}</Link></div>
       <div className="mt-8 flex flex-wrap gap-3"><Link to="/my-bookings" className="btn btn-cta">{L({ ar: 'تابع طلباتي', en: 'Track my orders' })}</Link><Link to="/" className="btn btn-ghost">{t('home')}</Link></div>
@@ -72,7 +73,7 @@ export function Checkout() {
           <div className="flex gap-2"><input aria-label={L({ ar: 'كود الخصم', en: 'Coupon code' })} placeholder="IQRA10" className="field" value={code} onChange={(e) => setCode(e.target.value)} /><button type="button" className="btn btn-ghost" onClick={apply}>{L({ ar: 'تطبيق', en: 'Apply' })}</button></div>
           {cErr && <p className="text-sm text-red-600" role="alert">{cErr}</p>}
           <dl className="space-y-2 border-t border-[var(--line)] pt-4 text-sm"><div className="flex justify-between"><dt>{L({ ar: 'السعر', en: 'Price' })}</dt><dd>{P.price} {t('egp')}</dd></div>{applied && <div className="flex justify-between text-[var(--link)]"><dt>{L({ ar: 'خصم', en: 'Discount' })} {applied}</dt><dd>−{disc} {t('egp')}</dd></div>}<div className="flex justify-between text-lg font-black"><dt>{L({ ar: 'الإجمالي', en: 'Total' })}</dt><dd>{total} {t('egp')}</dd></div></dl>
-          <button type="button" className="btn btn-cta w-full" onClick={submit}>{L({ ar: 'تأكيد الطلب', en: 'Place order' })}</button>
+          <button type="button" className="btn btn-cta w-full" onClick={submit} disabled={busy}>{busy ? '…' : L({ ar: 'تأكيد الطلب', en: 'Place order' })}</button>
           <p className="muted text-xs">{L({ ar: 'بالضغط بتوافق على ', en: 'By ordering you accept the ' })}<Link to="/policies" className="underline">{L({ ar: 'سياسة الإلغاء والخصوصية', en: 'cancellation & privacy policy' })}</Link></p>
         </aside>
       </div>
@@ -80,47 +81,100 @@ export function Checkout() {
   )
 }
 
-/* ---------- Customer order tracking ---------- */
+/* ---------- Customer tracking: by reference + phone (no access to anyone else's data) ---------- */
 export function MyBookings() {
-  const { L, t } = usePrefs()
-  const [all] = useState(load)
+  const { L } = usePrefs()
+  const mine = myRefs()
+  const [res, setRes] = useState({})
+  useEffect(() => { mine.forEach((m) => trackRequest(m.ref, m.phone).then((r) => setRes((x) => ({ ...x, [m.ref]: r })))) }, [])
+  const [q, setQ] = useState({ ref: '', phone: '' }); const [found, setFound] = useState(undefined)
   return (
-    <Wrap title={L({ ar: 'طلباتي وحجوزاتي', en: 'My orders & bookings' })} sub={L({ ar: 'الطلبات محفوظة على المتصفح ده (نسخة تجريبية).', en: 'Orders are stored in this browser (demo version).' })}>
-      {!all.length ? <div className="card p-10 text-center"><img src={img('state-empty-bookings')} alt="" width="200" height="160" className="mx-auto w-48" /><p className="mt-4 font-bold">{L({ ar: 'لسه مفيش طلبات', en: 'No orders yet' })}</p><Link to="/pricing" className="btn btn-cta mt-6">{t('pricing')}</Link></div>
-        : <ul className="space-y-4">{all.map((o) => { const P = plans.find((p) => p.id === o.plan); const T = teachers.find((x) => x.id === o.teacher); return (
-          <li key={o.id} className="card p-6"><div className="flex flex-wrap items-center justify-between gap-3"><b>{o.id} · {L(P.name)} · {L(T.name)}</b><Badge s={o.status} L={L} /></div>
-            <p className="muted mt-1 text-sm">{o.total} {t('egp')}{o.coupon ? ` · ${o.coupon}` : ''}</p>
-            <ol className="mt-4 flex flex-wrap gap-2 text-xs">{o.history.map((h, i) => <li key={i} className="rounded-lg bg-[var(--subtle)] px-2 py-1">{L(S_LABEL[h.s])} · {new Date(h.at).toLocaleString()}</li>)}</ol></li>) })}</ul>}
+    <Wrap title={L({ ar: 'تابع طلباتي', en: 'Track my orders' })} sub={L({ ar: 'اكتب رقم الطلب ورقم الموبايل اللي حجزت بيه.', en: 'Enter your order reference and the phone number you used.' })}>
+      <form className="card grid gap-3 p-6 sm:grid-cols-[1fr_1fr_auto]" onSubmit={async (e) => { e.preventDefault(); setFound(await trackRequest(q.ref, q.phone)) }}>
+        <input aria-label="Reference" placeholder="IQ-XXXXXX" className="field" value={q.ref} onChange={(e) => setQ({ ...q, ref: e.target.value })} />
+        <input aria-label="Phone" placeholder="+20…" className="field" value={q.phone} onChange={(e) => setQ({ ...q, phone: e.target.value })} />
+        <button className="btn btn-cta">{L({ ar: 'تتبع', en: 'Track' })}</button>
+      </form>
+      {found === null && <p className="mt-4 text-sm text-red-600" role="alert">{L({ ar: 'مفيش طلب بالبيانات دي', en: 'No order matches these details' })}</p>}
+      {found && <div className="card mt-4 flex items-center justify-between p-6"><b>{found.ref}</b><Badge s={found.status} L={L} /></div>}
+      {!!mine.length && <><h2 className="mb-3 mt-10 text-xl font-bold">{L({ ar: 'طلباتك من الجهاز ده', en: 'Your orders on this device' })}</h2>
+        <ul className="space-y-3">{mine.map((m) => <li key={m.ref} className="card flex items-center justify-between p-5"><span><b>{m.ref}</b> <span className="muted text-sm">· {m.type === 'trial' ? L({ ar: 'حصة تجريبية', en: 'Free trial' }) : L({ ar: 'اشتراك', en: 'Plan' })}</span></span>{res[m.ref] ? <Badge s={res[m.ref].status} L={L} /> : <span className="muted text-xs">…</span>}</li>)}</ul></>}
+      {!mine.length && found === undefined && <div className="mt-8 text-center"><img src={img('state-empty-bookings')} alt="" width="200" height="160" className="mx-auto w-44" /><Link to="/pricing" className="btn btn-ghost mt-4">{L({ ar: 'شوف الباقات', en: 'See plans' })}</Link></div>}
     </Wrap>
   )
 }
 
-/* ---------- Admin demo: receive and process orders (status changes) ---------- */
+/* ---------- Admin ---------- */
 export function Admin() {
   const admin = useAdmin()
-  return admin ? <AdminPanel /> : <AdminLogin />
+  if (admin === null) return <section className="wrap min-h-[50vh] py-20" />
+  return admin ? <Dashboard /> : <AdminLogin />
 }
 function AdminLogin() {
   const { L } = usePrefs()
-  const [pin, setPin] = useState(''); const [bad, setBad] = useState(false)
-  const go = (e) => { e.preventDefault(); if (login(pin)) { if (!load().length) seedDemo() } else setBad(true) }
+  const [a, setA] = useState(''); const [p, setP] = useState(''); const [msg, setMsg] = useState(''); const [busy, setBusy] = useState(false)
+  const go = async (e) => { e.preventDefault(); setBusy(true); const r = await login(a, p); setBusy(false); if (r.error) setMsg(r.error === 'not-admin' ? L({ ar: 'الحساب ده مش أدمن', en: 'This account is not an admin' }) : L({ ar: 'بيانات الدخول غلط', en: 'Wrong sign-in details' })) }
   return (
-    <Wrap title={L({ ar: 'دخول الأدمن', en: 'Admin sign-in' })} sub={L({ ar: 'لوحة الإدارة والإشعارات بتظهر للأدمن بس.', en: 'The admin panel and notifications are visible to the admin only.' })}>
-      <form onSubmit={go} className="card max-w-sm space-y-4 p-6"><label htmlFor="pin" className="block text-sm font-bold">{L({ ar: 'كود الدخول', en: 'Access code' })}</label><input id="pin" type="password" className="field" value={pin} onChange={(e) => { setPin(e.target.value); setBad(false) }} autoComplete="off" />{bad && <p className="text-sm text-red-600" role="alert">{L({ ar: 'الكود غلط', en: 'Wrong code' })}</p>}<button className="btn btn-cta w-full">{L({ ar: 'دخول', en: 'Sign in' })}</button></form>
+    <Wrap title={L({ ar: 'دخول الأدمن', en: 'Admin sign-in' })} sub={L({ ar: 'لوحة التحكم والإشعارات للأدمن بس.', en: 'The dashboard and notifications are for the admin only.' })}>
+      <form onSubmit={go} className="card max-w-sm space-y-4 p-6">
+        {hasDB ? <><label htmlFor="em" className="block text-sm font-bold">Email</label><input id="em" type="email" autoComplete="username" className="field" value={a} onChange={(e) => { setA(e.target.value); setMsg('') }} />
+          <label htmlFor="pw" className="block text-sm font-bold">{L({ ar: 'كلمة السر', en: 'Password' })}</label><input id="pw" type="password" autoComplete="current-password" className="field" value={p} onChange={(e) => { setP(e.target.value); setMsg('') }} /></>
+          : <><label htmlFor="pin" className="block text-sm font-bold">{L({ ar: 'كود الدخول (نسخة تجريبية)', en: 'Access code (demo mode)' })}</label><input id="pin" type="password" className="field" value={a} onChange={(e) => { setA(e.target.value); setMsg('') }} /></>}
+        {msg && <p className="text-sm text-red-600" role="alert">{msg}</p>}
+        <button className="btn btn-cta w-full" disabled={busy}>{L({ ar: 'دخول', en: 'Sign in' })}</button>
+      </form>
     </Wrap>)
 }
-function AdminPanel() {
-  const { L, t } = usePrefs()
-  const [all, setAll] = useState(load)
-  const setStatus = (id, s) => { const n = all.map((o) => o.id === id ? { ...o, status: s, history: [...o.history, { s, at: new Date().toISOString() }] } : o); setAll(n); save(n) }
-  const revenue = all.filter((o) => o.status !== 'cancelled').reduce((a, o) => a + o.total, 0)
+
+function Dashboard() {
+  const { L, t, isAr } = usePrefs()
+  const [rows, setRows] = useState([]); const [stats, setStats] = useState(null); const [err, setErr] = useState('')
+  const [q, setQ] = useState(''); const [st, setSt] = useState('all'); const [range, setRange] = useState('today'); const [edit, setEdit] = useState(null)
+  const refresh = () => { listRequests().then(setRows).catch((e) => setErr(e.message)); visitStats().then(setStats) }
+  useEffect(() => { refresh(); const off = onRequestsChange(refresh); const id = setInterval(refresh, 30000); return () => { off(); clearInterval(id) } }, [])
+  const T = (id) => L(teachers.find((x) => x.id === id)?.name || { ar: id || '—', en: id || '—' })
+  const list = useMemo(() => rows.filter((r) => (range === 'all' || isToday(r.created_at)) && (st === 'all' || r.status === st) && (!q || `${r.name} ${r.phone} ${r.ref}`.toLowerCase().includes(q.toLowerCase()))), [rows, q, st, range])
+  const today = rows.filter((r) => isToday(r.created_at)); const revenue = rows.filter((r) => r.type === 'order' && r.status !== 'cancelled').reduce((a, r) => a + (r.total || 0), 0)
+  const save = async (r, patch) => { await updateRequest(r.id, patch); setEdit(null); refresh() }
+  const del = async (r) => { if (confirm(L({ ar: `حذف طلب ${r.name} نهائيًا؟`, en: `Permanently delete ${r.name}'s request?` }))) { await deleteRequest(r.id); refresh() } }
+  const msg = (r) => isAr ? `السلام عليكم ${r.name} 🌿\nبخصوص طلبك ${r.ref} في أكاديمية اقرأ: ` : `Hello ${r.name} 🌿\nAbout your Iqra Academy request ${r.ref}: `
+  const csv = () => { const h = ['ref', 'type', 'name', 'phone', 'email', 'teacher', 'slot', 'plan', 'total', 'status', 'created_at']; const b = [h.join(','), ...rows.map((r) => h.map((k) => `"${String(r[k] ?? '').replace(/"/g, '""')}"`).join(','))].join('\n'); const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['﻿' + b], { type: 'text/csv' })); a.download = 'iqra-requests.csv'; a.click() }
+  const Card = ({ l, v, s }) => <div className="card p-5"><span className="muted text-sm">{L(l)}</span><b className="block text-2xl">{v}</b>{s && <span className="muted text-xs">{s}</span>}</div>
   return (
-    <Wrap title={L({ ar: 'لوحة الإدارة (تجريبية)', en: 'Admin panel (demo)' })} sub={L({ ar: 'استلام الطلبات وتغيير حالتها. بيانات تجريبية فقط.', en: 'Receive orders and update their status. Demo data only.' })}>
-      <button type="button" onClick={logout} className="btn btn-ghost mb-6">{L({ ar: 'تسجيل خروج', en: 'Sign out' })}</button>
-      <div className="mb-6 grid gap-4 sm:grid-cols-3">{[[{ ar: 'الطلبات', en: 'Orders' }, all.length], [{ ar: 'الإيراد', en: 'Revenue' }, `${revenue} ${t('egp')}`], [{ ar: 'متوسط الطلب', en: 'Avg. order' }, all.length ? `${Math.round(revenue / Math.max(1, all.filter((o) => o.status !== 'cancelled').length))} ${t('egp')}` : '—']].map(([l, v], i) => <div key={i} className="card p-5"><span className="muted text-sm">{L(l)}</span><b className="block text-2xl">{v}</b></div>)}</div>
-      {!all.length ? <p className="muted">{L({ ar: 'مفيش طلبات. اعمل طلب من صفحة الأسعار.', en: 'No orders. Place one from the Pricing page.' })}</p> :
-        <div className="overflow-x-auto"><table className="w-full text-sm"><thead><tr className="text-start"><th className="p-2 text-start">ID</th><th className="p-2 text-start">{L({ ar: 'العميل', en: 'Customer' })}</th><th className="p-2 text-start">{L({ ar: 'الإجمالي', en: 'Total' })}</th><th className="p-2 text-start">{L({ ar: 'الحالة', en: 'Status' })}</th></tr></thead>
-          <tbody>{all.map((o) => <tr key={o.id} className="border-t border-[var(--line)]"><td className="p-2 font-bold">{o.id}</td><td className="p-2">{o.name}</td><td className="p-2">{o.total}</td><td className="p-2"><select aria-label="status" className="field py-1" value={o.status} onChange={(e) => setStatus(o.id, e.target.value)}>{STATUSES.map((s) => <option key={s} value={s}>{L(S_LABEL[s])}</option>)}</select></td></tr>)}</tbody></table></div>}
+    <Wrap wide title={L({ ar: 'لوحة تحكم الأدمن', en: 'Admin dashboard' })} sub={hasDB ? L({ ar: 'بيانات حقيقية من قاعدة البيانات · بتتحدث لوحدها', en: 'Live data from the database · updates automatically' }) : L({ ar: 'نسخة تجريبية: البيانات على المتصفح ده بس', en: 'Demo mode: data is stored in this browser only' })}>
+      <div className="mb-6 flex flex-wrap gap-3"><button type="button" onClick={refresh} className="btn btn-ghost">{L({ ar: 'تحديث', en: 'Refresh' })}</button><button type="button" onClick={csv} className="btn btn-ghost">{L({ ar: 'تصدير Excel (CSV)', en: 'Export CSV' })}</button><button type="button" onClick={logout} className="btn btn-ghost ms-auto">{L({ ar: 'تسجيل خروج', en: 'Sign out' })}</button></div>
+      {err && <p className="mb-4 text-sm text-red-600" role="alert">{err}</p>}
+      <div className="mb-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+        <Card l={{ ar: 'زوار النهارده', en: 'Visitors today' }} v={stats ? stats.visitors : '—'} s={stats ? `${stats.views} ${L({ ar: 'مشاهدة', en: 'views' })} · ${stats.mobile} ${L({ ar: 'موبايل', en: 'mobile' })}` : L({ ar: 'محتاج قاعدة البيانات', en: 'needs the database' })} />
+        <Card l={{ ar: 'حجوزات النهارده', en: 'Requests today' }} v={today.length} s={`${today.filter((r) => r.type === 'trial').length} ${L({ ar: 'تجريبية', en: 'trials' })}`} />
+        <Card l={{ ar: 'محتاج متابعة', en: 'Need follow-up' }} v={rows.filter((r) => ['received', 'paid'].includes(r.status)).length} />
+        <Card l={{ ar: 'كل الطلبات', en: 'All requests' }} v={rows.length} />
+        <Card l={{ ar: 'الإيراد', en: 'Revenue' }} v={`${revenue} ${t('egp')}`} />
+      </div>
+      {stats?.top?.length > 0 && <p className="muted mb-6 text-sm">{L({ ar: 'أكتر الصفحات زيارة النهارده: ', en: 'Top pages today: ' })}{stats.top.map(([p, n]) => `${p} (${n})`).join(' · ')}</p>}
+      <div className="mb-4 flex flex-wrap gap-3">
+        <input aria-label="Search" placeholder={L({ ar: 'ابحث بالاسم أو الرقم أو رقم الطلب', en: 'Search name, phone or ref' })} className="field max-w-xs" value={q} onChange={(e) => setQ(e.target.value)} />
+        <select aria-label="Status" className="field max-w-[180px]" value={st} onChange={(e) => setSt(e.target.value)}><option value="all">{L({ ar: 'كل الحالات', en: 'All statuses' })}</option>{STATUSES.map((s) => <option key={s} value={s}>{L(S_LABEL[s])}</option>)}</select>
+        <select aria-label="Range" className="field max-w-[160px]" value={range} onChange={(e) => setRange(e.target.value)}><option value="today">{L({ ar: 'النهارده', en: 'Today' })}</option><option value="all">{L({ ar: 'الكل', en: 'All time' })}</option></select>
+      </div>
+      {!list.length ? <p className="muted card p-8 text-center">{L({ ar: 'مفيش طلبات هنا', en: 'No requests here' })}</p> :
+        <div className="card overflow-x-auto"><table className="w-full text-sm"><thead><tr className="border-b border-[var(--line)] text-start">{[{ ar: 'الطلب', en: 'Ref' }, { ar: 'الطالب', en: 'Student' }, { ar: 'واتساب', en: 'WhatsApp' }, { ar: 'التفاصيل', en: 'Details' }, { ar: 'الحالة', en: 'Status' }, { ar: 'إجراءات', en: 'Actions' }].map((h, i) => <th key={i} className="p-3 text-start">{L(h)}</th>)}</tr></thead>
+          <tbody>{list.map((r) => <tr key={r.id} className="border-b border-[var(--line)] align-top">
+            <td className="p-3"><b>{r.ref}</b><span className="muted block text-xs">{new Date(r.created_at).toLocaleString(isAr ? 'ar-EG' : 'en-GB')}</span></td>
+            <td className="p-3"><b>{r.name}</b>{r.email && <span className="muted block text-xs">{r.email}</span>}</td>
+            <td className="p-3"><bdi dir="ltr">{r.phone}</bdi></td>
+            <td className="p-3 text-xs">{r.type === 'trial' ? L({ ar: 'حصة تجريبية', en: 'Free trial' }) : `${L(plans.find((p) => p.id === r.plan)?.name || { ar: '', en: '' })} · ${r.total} ${t('egp')}`}<span className="muted block">{T(r.teacher)}{r.slot ? ` · ${r.slot.split('|')[isAr ? 0 : 1] || r.slot}` : ''}</span>{r.notes && <span className="block text-amber-700">📝 {r.notes}</span>}</td>
+            <td className="p-3"><Badge s={r.status} L={L} /></td>
+            <td className="p-3"><div className="flex flex-wrap gap-2">
+              <a href={waLink(r.phone, msg(r))} target="_blank" rel="noopener noreferrer" className="rounded-lg bg-[#25D366] px-3 py-1.5 text-xs font-bold text-white">WhatsApp</a>
+              <button type="button" onClick={() => setEdit({ ...r })} className="rounded-lg border border-[var(--line)] px-3 py-1.5 text-xs font-bold">{L({ ar: 'تعديل', en: 'Edit' })}</button>
+              <button type="button" onClick={() => del(r)} className="rounded-lg border border-red-300 px-3 py-1.5 text-xs font-bold text-red-700">{L({ ar: 'حذف', en: 'Delete' })}</button></div></td>
+          </tr>)}</tbody></table></div>}
+      {edit && <div className="fixed inset-0 z-[90] grid place-items-center bg-black/50 p-4" role="dialog" aria-modal="true" onClick={(e) => e.target === e.currentTarget && setEdit(null)}>
+        <div className="card w-full max-w-md space-y-4 bg-[var(--surface)] p-6"><b className="text-lg">{L({ ar: 'تعديل الطلب', en: 'Edit request' })} {edit.ref}</b>
+          {[['name', { ar: 'الاسم', en: 'Name' }], ['phone', { ar: 'الموبايل', en: 'Phone' }], ['slot', { ar: 'الميعاد', en: 'Time slot' }], ['notes', { ar: 'ملاحظات', en: 'Notes' }]].map(([k, l]) => <div key={k}><label htmlFor={'e-' + k} className="mb-1 block text-sm font-bold">{L(l)}</label><input id={'e-' + k} className="field" value={edit[k] || ''} onChange={(e) => setEdit({ ...edit, [k]: e.target.value })} /></div>)}
+          <div><label htmlFor="e-status" className="mb-1 block text-sm font-bold">{L({ ar: 'الحالة', en: 'Status' })}</label><select id="e-status" className="field" value={edit.status} onChange={(e) => setEdit({ ...edit, status: e.target.value })}>{STATUSES.map((s) => <option key={s} value={s}>{L(S_LABEL[s])}</option>)}</select></div>
+          <div className="flex gap-3"><button type="button" className="btn btn-cta flex-1" onClick={() => save(edit, { name: edit.name, phone: edit.phone, slot: edit.slot, notes: edit.notes, status: edit.status })}>{L({ ar: 'حفظ', en: 'Save' })}</button><button type="button" className="btn btn-ghost" onClick={() => setEdit(null)}>{L({ ar: 'إلغاء', en: 'Cancel' })}</button></div></div></div>}
     </Wrap>
   )
 }
