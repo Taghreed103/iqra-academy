@@ -13,9 +13,9 @@ const links = [['/', 'home'], ['/teachers', 'teachers'], ['/paths', 'paths'], ['
 function Logo() {
   const { t } = usePrefs()
   return (
-    <Link to="/" className="flex items-center gap-3 font-bold" aria-label={t('brand')}>
+    <Link to="/" className="flex items-center gap-3.5 font-bold" aria-label={t('brand')}>
       <img src="./img/3d-mushaf.webp" alt="" width="44" height="44" className="size-11 drop-shadow" />
-      <span className="leading-tight"><span className="block text-[17px] text-white">{t('brand')}</span><span className="block text-[10px] tracking-[.2em] text-gold">{t('brandSub')}</span></span>
+      <span className="flex flex-col gap-1.5 leading-none"><span className="block text-[17px] text-white">{t('brand')}</span><span className="block text-[10px] tracking-[.2em] text-gold">{t('brandSub')}</span></span>
     </Link>
   )
 }
