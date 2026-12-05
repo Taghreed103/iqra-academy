@@ -1,5 +1,5 @@
 import { useMemo, useState, useId } from 'react'
-import { Link, useParams, useSearchParams } from 'react-router'
+import { Link, useParams, useSearchParams, useNavigate } from 'react-router'
 import { motion, AnimatePresence, LayoutGroup } from 'motion/react'
 import { usePrefs } from '../lib/prefs'
 import { img, teachers, paths, plans, faqs, slots } from '../lib/data'
@@ -162,13 +162,14 @@ export function Book() {
   const [f, setF] = useState({ path: sp.get('path') || 'hifz', teacher: sp.get('teacher') || 'ahmed', slot: '', who: 'child', name: '', phone: '', email: '' })
   const [err, setErr] = useState({})
   const [ref, setRef] = useState('')
+  const nav = useNavigate()
   const set = (k, v) => setF((s) => ({ ...s, [k]: v }))
   const steps = [{ ar: 'المسار', en: 'Path' }, { ar: 'المعلم والميعاد', en: 'Teacher & time' }, { ar: 'بياناتك', en: 'Your details' }]
   const T = teachers.find((x) => x.id === f.teacher)
   const next = () => {
     if (step === 1 && !f.slot) return setErr({ slot: L({ ar: 'اختار ميعاد', en: 'Pick a time' }) })
     if (step === 2) { const e = {}; if (f.name.trim().length < 2) e.name = L({ ar: 'اكتب الاسم', en: 'Enter a name' }); if (!/^\+?[\d\s]{8,}$/.test(f.phone)) e.phone = L({ ar: 'رقم موبايل غير صحيح', en: 'Invalid phone number' }); if (f.email && !/^\S+@\S+\.\S+$/.test(f.email)) e.email = L({ ar: 'إيميل غير صحيح', en: 'Invalid email' }); setErr(e); if (Object.keys(e).length) return
-      saveRequest({ type: 'trial', name: f.name.trim(), phone: f.phone.trim(), email: f.email.trim() || null, who: f.who, path: f.path, teacher: f.teacher, slot: f.slot, lang: isAr ? 'ar' : 'en' }).then((r) => { rememberMine(r); setRef(r.ref) }) }
+      return nav('/checkout?' + new URLSearchParams({ path: f.path, teacher: f.teacher, slot: f.slot, name: f.name.trim(), phone: f.phone.trim(), email: f.email.trim() })) }
     setErr({}); setStep((s) => s + 1); scrollTo({ top: 0, behavior: 'smooth' })
   }
   const slot = f.slot ? f.slot.split('|')[isAr ? 0 : 1] : ''
@@ -192,12 +193,12 @@ export function Book() {
           {step === 1 && <><fieldset><legend className="mb-4 text-xl font-bold">{L({ ar: 'اختار المعلم', en: 'Choose a teacher' })}</legend><div className="grid gap-3 sm:grid-cols-2">{teachers.map((x) => <Opt key={x.id} on={f.teacher === x.id} onClick={() => set('teacher', x.id)}><img src={img(x.photo)} alt="" width="56" height="56" className="size-14 rounded-2xl bg-mint" /><span><b className="block">{L(x.name)}</b><span className="muted text-sm">★ {x.rating} · {L(x.role)}</span></span></Opt>)}</div></fieldset>
             <fieldset className="mt-8"><legend className="mb-4 text-xl font-bold">{L({ ar: 'اختار ميعاد (بتوقيتك)', en: 'Pick a time (your time zone)' })}</legend><div className="grid grid-cols-2 gap-3 sm:grid-cols-3">{slots.map((s) => <button type="button" key={s} onClick={() => set('slot', s)} aria-pressed={f.slot === s} className={`rounded-xl border-2 p-4 font-bold transition ${f.slot === s ? 'border-brand bg-brand text-white' : 'border-[var(--line)] hover:border-brand-300'}`}>{s.split('|')[isAr ? 0 : 1]}</button>)}</div>{err.slot && <p className="mt-2 text-sm text-red-600 dark:text-red-400" role="alert">{err.slot}</p>}</fieldset></>}
           {step === 2 && <div className="grid gap-5 sm:grid-cols-2"><Field f={f} set={set} err={err} id="name" label={L({ ar: f.who === 'child' ? 'اسم الطفل' : 'الاسم', en: f.who === 'child' ? "Child's name" : 'Name' })} autoComplete="name" required /><Field f={f} set={set} err={err} id="phone" label={L({ ar: 'رقم الموبايل (واتساب)', en: 'Mobile (WhatsApp)' })} type="tel" inputMode="tel" autoComplete="tel" required /><Field f={f} set={set} err={err} id="email" label={L({ ar: 'الإيميل (اختياري)', en: 'Email (optional)' })} type="email" autoComplete="email" />
-            <div className="card p-5 sm:col-span-2"><b>{L({ ar: 'ملخص الحجز', en: 'Summary' })}</b><p className="muted mt-2 text-sm">{L(paths.find((p) => p.id === f.path).title)} · {L(T.name)} · {slot} · 20 min · <b className="text-[var(--link)]">{L({ ar: 'مجانًا', en: 'Free' })}</b></p></div></div>}
+            <div className="card p-5 sm:col-span-2"><b>{L({ ar: 'ملخص الحجز', en: 'Summary' })}</b><p className="muted mt-2 text-sm">{L(paths.find((p) => p.id === f.path).title)} · {L(T.name)} · {slot} · 20 min · <span>{L({ ar: 'هتختار الباقة وتدفع في الخطوة الجاية', en: 'Pick a plan and pay next' })}</span></p></div></div>}
         </motion.div>
       </AnimatePresence>
       <div className="mt-10 flex justify-between gap-3">
         <button className="btn btn-ghost" onClick={() => setStep((s) => Math.max(0, s - 1))} disabled={!step} style={{ visibility: step ? 'visible' : 'hidden' }}>{L({ ar: 'رجوع', en: 'Back' })}</button>
-        <Magnetic><button className="btn btn-cta px-8" onClick={next}>{step === 2 ? L({ ar: 'تأكيد الحجز', en: 'Confirm booking' }) : L({ ar: 'التالي', en: 'Next' })}</button></Magnetic>
+        <Magnetic><button className="btn btn-cta px-8" onClick={next}>{step === 2 ? L({ ar: 'متابعة للدفع', en: 'Continue to payment' }) : L({ ar: 'التالي', en: 'Next' })}</button></Magnetic>
       </div>
     </section>
   )

@@ -26,58 +26,100 @@ function Badge({ s, L }) {
   return <span className={`whitespace-nowrap rounded-full px-3 py-1 text-xs font-bold ${c}`}>{L(S_LABEL[s] || S_LABEL.received)}</span>
 }
 
-/* ---------- Checkout for monthly plans ---------- */
+/* ---------- Checkout + simulated payment gateway (test mode, no real money) ---------- */
+const METHODS = [['card', { ar: 'بطاقة بنكية', en: 'Bank card' }, '💳'], ['wallet', { ar: 'محفظة (فودافون كاش…)', en: 'Mobile wallet' }, '📱'], ['instapay', { ar: 'إنستاباي', en: 'InstaPay' }, '⚡'], ['fawry', { ar: 'فوري', en: 'Fawry' }, '🏪']]
+export const METHOD_LABEL = Object.fromEntries(METHODS.map(([k, l]) => [k, l]))
+function Gateway({ amount, method, onClose, onPaid, L, t }) {
+  const [st, setSt] = useState('form'); const [e, setE] = useState(''); const [c, setC] = useState({ num: '', exp: '', cvv: '', holder: '', phone: '', otp: '' })
+  const fawryRef = useMemo(() => String(Math.floor(100000000 + Math.random() * 899999999)), [])
+  const set = (k) => (ev) => { setC((x) => ({ ...x, [k]: ev.target.value })); setE('') }
+  const run = (ok) => { setSt('processing'); setTimeout(() => ok ? (setSt('ok'), setTimeout(() => onPaid('TX-' + Date.now().toString(36).toUpperCase()), 900)) : (setSt('form'), setE(L({ ar: 'العملية اترفضت من البنك (بطاقة اختبار مرفوضة). جرّب بطاقة تانية.', en: 'Declined by the bank (test decline card). Try another card.' }))), 1800) }
+  const pay = () => {
+    if (method === 'card') { const n = c.num.replace(/\s/g, ''); if (n.length < 16) return setE(L({ ar: 'رقم البطاقة ناقص', en: 'Card number incomplete' })); if (!/^\d\d\/\d\d$/.test(c.exp)) return setE(L({ ar: 'تاريخ الانتهاء MM/YY', en: 'Expiry MM/YY' })); if (c.cvv.length < 3) return setE('CVV'); return run(n !== '4000000000000002') }
+    if (method === 'wallet' || method === 'instapay') { if (st === 'form') { if (!/^01\d{9}$/.test(c.phone.replace(/\s/g, ''))) return setE(L({ ar: 'اكتب رقم موبايل مصري صحيح (11 رقم)', en: 'Enter a valid 11-digit Egyptian mobile' })); return setSt('otp') } }
+    if (st === 'otp') { if (c.otp !== '123456') return setE(L({ ar: 'الكود غلط. في وضع الاختبار الكود هو 123456', en: 'Wrong code. In test mode use 123456' })); return run(true) }
+    if (method === 'fawry') return run(true)
+  }
+  const fmt = (v) => v.replace(/\D/g, '').slice(0, 16).replace(/(.{4})/g, '$1 ').trim()
+  return (
+    <div className="fixed inset-0 z-50 grid place-items-center bg-black/60 p-4" role="dialog" aria-modal="true" aria-label="Payment">
+      <div className="w-full max-w-md overflow-hidden rounded-3xl bg-white text-[#0B1F17] shadow-2xl">
+        <div className="flex items-center justify-between bg-[#0B1F17] px-6 py-4 text-white"><b>🔒 Iqra Pay</b><span className="rounded-full bg-amber-400 px-2.5 py-0.5 text-xs font-black text-black">TEST MODE</span></div>
+        <div className="space-y-4 p-6">
+          <div className="flex items-baseline justify-between"><span className="text-sm text-gray-500">{L({ ar: 'المبلغ المطلوب', en: 'Amount due' })}</span><b className="text-3xl">{amount} {t('egp')}</b></div>
+          {st === 'processing' && <div className="py-10 text-center"><div className="mx-auto size-12 animate-spin rounded-full border-4 border-gray-200 border-t-emerald-600" /><p className="mt-4 font-bold">{L({ ar: 'جاري تنفيذ العملية…', en: 'Processing payment…' })}</p></div>}
+          {st === 'ok' && <div className="py-10 text-center"><div className="mx-auto grid size-16 place-items-center rounded-full bg-emerald-600 text-3xl text-white">✓</div><p className="mt-4 text-lg font-black">{L({ ar: 'تم الدفع بنجاح', en: 'Payment successful' })}</p></div>}
+          {st === 'form' && method === 'card' && <div className="space-y-3">
+            <input className="field" inputMode="numeric" placeholder="4242 4242 4242 4242" value={c.num} onChange={(ev) => setC((x) => ({ ...x, num: fmt(ev.target.value) }))} aria-label="Card number" />
+            <input className="field" placeholder={L({ ar: 'الاسم على البطاقة', en: 'Name on card' })} value={c.holder} onChange={set('holder')} />
+            <div className="grid grid-cols-2 gap-3"><input className="field" placeholder="MM/YY" value={c.exp} onChange={(ev) => { let v = ev.target.value.replace(/\D/g, '').slice(0, 4); if (v.length > 2) v = v.slice(0, 2) + '/' + v.slice(2); setC((x) => ({ ...x, exp: v })) }} aria-label="Expiry" /><input className="field" inputMode="numeric" placeholder="CVV" value={c.cvv} onChange={(ev) => setC((x) => ({ ...x, cvv: ev.target.value.replace(/\D/g, '').slice(0, 4) }))} aria-label="CVV" /></div>
+            <p className="rounded-xl bg-amber-50 p-3 text-xs text-amber-900">{L({ ar: 'بطاقة اختبار ناجحة: 4242 4242 4242 4242 · أي تاريخ مستقبلي · أي CVV. بطاقة مرفوضة: 4000 0000 0000 0002', en: 'Success test card: 4242 4242 4242 4242 · any future date · any CVV. Decline card: 4000 0000 0000 0002' })}</p></div>}
+          {st === 'form' && (method === 'wallet' || method === 'instapay') && <div className="space-y-3"><input className="field" inputMode="tel" placeholder="01xxxxxxxxx" value={c.phone} onChange={set('phone')} aria-label="Mobile" /><p className="text-xs text-gray-500">{L({ ar: 'هيوصلك كود تأكيد على الموبايل (في وضع الاختبار: 123456)', en: "You'll get a confirmation code (test mode: 123456)" })}</p></div>}
+          {st === 'otp' && <div className="space-y-3"><p className="text-sm">{L({ ar: `اكتب الكود اللي وصل على ${c.phone}`, en: `Enter the code sent to ${c.phone}` })}</p><input className="field text-center text-2xl tracking-[0.5em]" inputMode="numeric" maxLength={6} value={c.otp} onChange={set('otp')} aria-label="OTP" autoFocus /><p className="text-xs text-gray-500">{L({ ar: 'كود الاختبار: 123456', en: 'Test code: 123456' })}</p></div>}
+          {st === 'form' && method === 'fawry' && <div className="rounded-2xl border-2 border-dashed border-gray-300 p-5 text-center"><span className="text-sm text-gray-500">{L({ ar: 'الرقم المرجعي لفوري', en: 'Fawry reference' })}</span><b className="block text-3xl tracking-widest">{fawryRef}</b><p className="mt-2 text-xs text-gray-500">{L({ ar: 'في الحقيقة هتدفعه من أي منفذ فوري. في الاختبار دوس «محاكاة الدفع».', en: 'In real life you pay it at any Fawry outlet. In test mode press “Simulate payment”.' })}</p></div>}
+          {e && <p className="text-sm font-bold text-red-600" role="alert">{e}</p>}
+          {(st === 'form' || st === 'otp') && <div className="flex gap-3"><button type="button" className="btn btn-cta flex-1" onClick={pay}>{method === 'fawry' ? L({ ar: 'محاكاة الدفع', en: 'Simulate payment' }) : st === 'otp' ? L({ ar: 'تأكيد', en: 'Confirm' }) : method === 'card' ? L({ ar: `ادفع ${amount} ج`, en: `Pay ${amount} EGP` }) : L({ ar: 'ابعت الكود', en: 'Send code' })}</button><button type="button" className="btn btn-ghost" onClick={onClose}>{L({ ar: 'إلغاء', en: 'Cancel' })}</button></div>}
+          <p className="text-center text-[11px] text-gray-400">{L({ ar: 'بوابة تجريبية للعرض. مفيش أي فلوس حقيقية بتتحرك ومفيش بيانات بطاقات بتتحفظ.', en: 'Demo gateway. No real money moves and no card data is stored.' })}</p>
+        </div>
+      </div>
+    </div>)
+}
+
 export function Checkout() {
-  const { L, t, lang } = usePrefs()
+  const { L, t, lang, isAr } = usePrefs()
   const [sp] = useSearchParams()
   const [plan, setPlan] = useState(sp.get('plan') || 'standard')
-  const [teacher, setTeacher] = useState('ahmed')
-  const [path, setPath] = useState('hifz')
+  const [teacher, setTeacher] = useState(sp.get('teacher') || 'ahmed')
+  const [path, setPath] = useState(sp.get('path') || 'hifz')
+  const slotRaw = sp.get('slot') || ''; const slot = slotRaw ? slotRaw.split('|')[isAr ? 0 : 1] : ''
   const [code, setCode] = useState(''); const [applied, setApplied] = useState(null); const [cErr, setCErr] = useState('')
-  const [pay, setPay] = useState('card')
-  const [f, setF] = useState({ name: '', phone: '', email: '' }); const [err, setErr] = useState({})
-  const [busy, setBusy] = useState(false); const [done, setDone] = useState(null)
-  const P = plans.find((p) => p.id === plan); const T = teachers.find((x) => x.id === teacher)
+  const [pay, setPay] = useState('card'); const [gw, setGw] = useState(false)
+  const [f, setF] = useState({ name: sp.get('name') || '', phone: sp.get('phone') || '', email: sp.get('email') || '' }); const [err, setErr] = useState({})
+  const [done, setDone] = useState(null)
+  const P = plans.find((p) => p.id === plan); const T = teachers.find((x) => x.id === teacher); const PA = paths.find((p) => p.id === path)
   const disc = applied ? Math.round(P.price * COUPONS[applied]) : 0
   const total = P.price - disc
   const apply = () => { const k = code.trim().toUpperCase(); if (COUPONS[k]) { setApplied(k); setCErr('') } else { setApplied(null); setCErr(L({ ar: 'كود الخصم غير صحيح', en: 'Invalid coupon code' })) } }
-  const submit = async () => {
+  const start = () => {
     const e = {}
     if (f.name.trim().length < 2) e.name = L({ ar: 'اكتب الاسم', en: 'Enter a name' })
     if (!/^\+?[\d\s]{8,}$/.test(f.phone)) e.phone = L({ ar: 'رقم موبايل غير صحيح', en: 'Invalid phone number' })
     if (f.email && !/^\S+@\S+\.\S+$/.test(f.email)) e.email = L({ ar: 'إيميل غير صحيح', en: 'Invalid email' })
-    setErr(e); if (Object.keys(e).length) return
-    setBusy(true)
-    const row = await saveRequest({ type: 'order', name: f.name.trim(), phone: f.phone.trim(), email: f.email.trim() || null, plan, teacher, path, pay, coupon: applied, price: P.price, discount: disc, total, lang, status: pay === 'cash' ? 'received' : 'paid' })
-    rememberMine(row); setBusy(false); setDone(row); scrollTo({ top: 0 })
+    setErr(e); if (!Object.keys(e).length) setGw(true)
+  }
+  const paid = async (tx) => {
+    const row = await saveRequest({ type: 'order', name: f.name.trim(), phone: f.phone.trim(), email: f.email.trim() || null, plan, teacher, path, slot: slotRaw || null, pay, coupon: applied, price: P.price, discount: disc, total, lang, status: 'paid', notes: `${tx} · test payment` })
+    rememberMine(row); setGw(false); setDone({ ...row, tx }); scrollTo({ top: 0 })
   }
   if (done) return (
-    <Wrap title={L({ ar: 'تم استلام طلبك 🎉', en: 'Order received 🎉' })} sub={L({ ar: `رقم الطلب ${done.ref}. هنأكد مع المعلم ونبعتلك الجدول على واتساب.`, en: `Order ${done.ref}. We'll confirm with the teacher and send your schedule on WhatsApp.` })}>
-      <div className="card p-6"><div className="flex flex-wrap items-center justify-between gap-3"><b>{L(P.name)} · {L(T.name)}</b><Badge s={done.status} L={L} /></div><p className="muted mt-2 text-sm">{L({ ar: 'الإجمالي', en: 'Total' })}: <b>{done.total} {t('egp')}</b>{done.coupon && ` · ${done.coupon}`}</p></div>
-      <div className="card mt-6 p-6"><b>{L({ ar: 'ممكن يعجبك كمان', en: 'You may also like' })}</b><p className="muted mt-2 text-sm">{L({ ar: 'أضف مسار التجويد لطفلك بخصم 15% بكود FAMILY15.', en: 'Add the Tajweed path for your child with 15% off using FAMILY15.' })}</p><Link to="/paths" className="btn btn-ghost mt-4">{t('paths')}</Link></div>
-      <div className="mt-8 flex flex-wrap gap-3"><Link to="/my-bookings" className="btn btn-cta">{L({ ar: 'تابع طلباتي', en: 'Track my orders' })}</Link><Link to="/" className="btn btn-ghost">{t('home')}</Link></div>
+    <Wrap title={L({ ar: 'تم الدفع والحجز بنجاح 🎉', en: 'Paid & booked 🎉' })} sub={L({ ar: 'ده إيصالك. هنبعتلك تفاصيل أول حصة على الموبايل.', en: "Here's your receipt. We'll send your first-session details to your phone." })}>
+      <div className="card p-6"><div className="flex flex-wrap items-center justify-between gap-3"><b className="text-lg">{L({ ar: 'إيصال الدفع', en: 'Payment receipt' })}</b><Badge s="paid" L={L} /></div>
+        <dl className="mt-4 grid gap-x-8 gap-y-3 text-sm sm:grid-cols-2">{[[{ ar: 'رقم الحجز', en: 'Booking ref' }, done.ref], [{ ar: 'رقم العملية', en: 'Transaction' }, done.tx], [{ ar: 'الاسم', en: 'Name' }, done.name], [{ ar: 'الموبايل', en: 'Mobile' }, done.phone], [{ ar: 'الباقة', en: 'Plan' }, `${L(P.name)} · ${P.sessions} ${t('sessions')}`], [{ ar: 'المسار', en: 'Path' }, L(PA.title)], [{ ar: 'المعلم', en: 'Teacher' }, L(T.name)], ...(slot ? [[{ ar: 'أول ميعاد', en: 'First session' }, slot]] : []), [{ ar: 'طريقة الدفع', en: 'Method' }, L(METHOD_LABEL[pay])], [{ ar: 'المدفوع', en: 'Paid' }, `${done.total} ${t('egp')}${done.coupon ? ` (${done.coupon})` : ''}`]].map(([l, v], i) => <div key={i} className="flex justify-between gap-3 border-b border-[var(--line)] pb-2"><dt className="muted">{L(l)}</dt><dd className="font-bold">{v}</dd></div>)}</dl>
+        <button type="button" className="btn btn-ghost mt-5" onClick={() => print()}>{L({ ar: 'طباعة الإيصال', en: 'Print receipt' })}</button></div>
+      <div className="mt-8 flex flex-wrap gap-3"><Link to="/my-bookings" className="btn btn-cta">{L({ ar: 'تابع حجوزاتي', en: 'Track my bookings' })}</Link><Link to="/" className="btn btn-ghost">{t('home')}</Link></div>
     </Wrap>)
   const field = (id, label, type = 'text') => <div><label htmlFor={id} className="mb-1.5 block text-sm font-bold">{label}</label><input id={id} type={type} className={`field ${err[id] ? 'border-red-600' : ''}`} value={f[id]} onChange={(e) => { setF((s) => ({ ...s, [id]: e.target.value })); setErr((x) => ({ ...x, [id]: undefined })) }} aria-invalid={!!err[id]} />{err[id] && <p className="mt-1 text-sm text-red-600" role="alert">{err[id]}</p>}</div>
   return (
-    <Wrap title={L({ ar: 'إتمام الاشتراك', en: 'Checkout' })} sub={L({ ar: 'الدفع هنا تجريبي للعرض فقط، ومفيش أي بيانات بطاقة حقيقية بتتسجل.', en: 'Payment here is a test simulation only. No real card details are collected.' })}>
+    <Wrap title={L({ ar: 'الدفع وتأكيد الحجز', en: 'Checkout' })} sub={L({ ar: 'راجع بيانات حجزك واختار طريقة الدفع. (وضع اختبار: مفيش فلوس حقيقية بتتحرك)', en: 'Review your booking and choose how to pay. (Test mode: no real money moves)' })}>
       <div className="grid gap-8 md:grid-cols-[1.3fr_1fr]">
         <div className="space-y-6">
           <div><label htmlFor="plan" className="mb-1.5 block text-sm font-bold">{L({ ar: 'الباقة', en: 'Plan' })}</label><select id="plan" className="field" value={plan} onChange={(e) => setPlan(e.target.value)}>{plans.map((p) => <option key={p.id} value={p.id}>{L(p.name)} · {p.sessions} {t('sessions')} · {p.price} {t('egp')}</option>)}</select></div>
           <div className="grid gap-4 sm:grid-cols-2"><div><label htmlFor="path" className="mb-1.5 block text-sm font-bold">{t('paths')}</label><select id="path" className="field" value={path} onChange={(e) => setPath(e.target.value)}>{paths.map((p) => <option key={p.id} value={p.id}>{L(p.title)}</option>)}</select></div>
             <div><label htmlFor="teacher" className="mb-1.5 block text-sm font-bold">{t('teachers')}</label><select id="teacher" className="field" value={teacher} onChange={(e) => setTeacher(e.target.value)}>{teachers.map((x) => <option key={x.id} value={x.id}>{L(x.name)}</option>)}</select></div></div>
-          <div className="grid gap-4 sm:grid-cols-2">{field('name', L({ ar: 'الاسم', en: 'Name' }))}{field('phone', L({ ar: 'الموبايل (واتساب)', en: 'Mobile (WhatsApp)' }), 'tel')}{field('email', L({ ar: 'الإيميل (اختياري)', en: 'Email (optional)' }), 'email')}</div>
-          <fieldset><legend className="mb-3 font-bold">{L({ ar: 'طريقة الدفع (تجريبي)', en: 'Payment method (test)' })}</legend><div className="grid gap-3 sm:grid-cols-2">{[['card', { ar: 'بطاقة (وضع الاختبار)', en: 'Card (test mode)' }], ['wallet', { ar: 'فودافون كاش (محاكاة)', en: 'Vodafone Cash (simulated)' }], ['fawry', { ar: 'فوري (محاكاة)', en: 'Fawry (simulated)' }], ['cash', { ar: 'الدفع بعد التأكيد', en: 'Pay after confirmation' }]].map(([k, l]) => <label key={k} className={`card flex cursor-pointer items-center gap-3 p-4 ${pay === k ? 'border-brand ring-2 ring-brand' : ''}`}><input type="radio" name="pay" checked={pay === k} onChange={() => setPay(k)} />{L(l)}</label>)}</div></fieldset>
+          <div className="grid gap-4 sm:grid-cols-2">{field('name', L({ ar: 'الاسم', en: 'Name' }))}{field('phone', L({ ar: 'الموبايل', en: 'Mobile' }), 'tel')}{field('email', L({ ar: 'الإيميل (اختياري)', en: 'Email (optional)' }), 'email')}</div>
+          <fieldset><legend className="mb-3 font-bold">{L({ ar: 'طريقة الدفع', en: 'Payment method' })}</legend><div className="grid gap-3 sm:grid-cols-2">{METHODS.map(([k, l, ic]) => <label key={k} className={`card flex cursor-pointer items-center gap-3 p-4 ${pay === k ? 'border-brand ring-2 ring-brand' : ''}`}><input type="radio" name="pay" checked={pay === k} onChange={() => setPay(k)} /><span className="text-xl">{ic}</span>{L(l)}</label>)}</div></fieldset>
         </div>
         <aside className="card h-fit space-y-4 p-6">
-          <b className="text-lg">{L({ ar: 'ملخص الطلب', en: 'Order summary' })}</b>
-          <div className="flex items-center gap-3"><img src={img(T.photo)} alt={L(T.name)} width="48" height="48" className="size-12 rounded-xl bg-mint" /><div className="text-sm"><b className="block">{L(P.name)}</b><span className="muted">{P.sessions} {t('sessions')} · {L(T.name)}</span></div></div>
+          <b className="text-lg">{L({ ar: 'ملخص الحجز', en: 'Booking summary' })}</b>
+          <div className="flex items-center gap-3"><img src={img(T.photo)} alt={L(T.name)} width="48" height="48" className="size-12 rounded-xl bg-mint" /><div className="text-sm"><b className="block">{L(P.name)} · {L(PA.title)}</b><span className="muted">{P.sessions} {t('sessions')} · {L(T.name)}</span>{slot && <span className="muted block">🗓 {slot}</span>}</div></div>
           <div className="flex gap-2"><input aria-label={L({ ar: 'كود الخصم', en: 'Coupon code' })} placeholder="IQRA10" className="field" value={code} onChange={(e) => setCode(e.target.value)} /><button type="button" className="btn btn-ghost" onClick={apply}>{L({ ar: 'تطبيق', en: 'Apply' })}</button></div>
           {cErr && <p className="text-sm text-red-600" role="alert">{cErr}</p>}
           <dl className="space-y-2 border-t border-[var(--line)] pt-4 text-sm"><div className="flex justify-between"><dt>{L({ ar: 'السعر', en: 'Price' })}</dt><dd>{P.price} {t('egp')}</dd></div>{applied && <div className="flex justify-between text-[var(--link)]"><dt>{L({ ar: 'خصم', en: 'Discount' })} {applied}</dt><dd>−{disc} {t('egp')}</dd></div>}<div className="flex justify-between text-lg font-black"><dt>{L({ ar: 'الإجمالي', en: 'Total' })}</dt><dd>{total} {t('egp')}</dd></div></dl>
-          <button type="button" className="btn btn-cta w-full" onClick={submit} disabled={busy}>{busy ? '…' : L({ ar: 'تأكيد الطلب', en: 'Place order' })}</button>
-          <p className="muted text-xs">{L({ ar: 'بالضغط بتوافق على ', en: 'By ordering you accept the ' })}<Link to="/policies" className="underline">{L({ ar: 'سياسة الإلغاء والخصوصية', en: 'cancellation & privacy policy' })}</Link></p>
+          <button type="button" className="btn btn-cta w-full" onClick={start}>🔒 {L({ ar: `ادفع ${total} ج الآن`, en: `Pay ${total} EGP now` })}</button>
+          <p className="muted text-xs">{L({ ar: 'بالدفع بتوافق على ', en: 'By paying you accept the ' })}<Link to="/policies" className="underline">{L({ ar: 'سياسة الإلغاء والخصوصية', en: 'cancellation & privacy policy' })}</Link></p>
         </aside>
       </div>
+      {gw && <Gateway amount={total} method={pay} L={L} t={t} onClose={() => setGw(false)} onPaid={paid} />}
     </Wrap>
   )
 }
@@ -200,7 +242,7 @@ function NotificationsPage() {
   const day = (d) => { const x = new Date(d), n = new Date(); const y = new Date(); y.setDate(n.getDate() - 1); return x.toDateString() === n.toDateString() ? 'today' : x.toDateString() === y.toDateString() ? 'yest' : 'older' }
   const groups = [['today', { ar: 'اليوم', en: 'Today' }], ['yest', { ar: 'أمس', en: 'Yesterday' }], ['older', { ar: 'أقدم', en: 'Earlier' }]]
   const paid = pay.filter((r) => r.status !== 'cancelled'); const total = paid.reduce((a, r) => a + (r.total || 0), 0)
-  const methods = [...new Set(paid.map((r) => ({ card: L({ ar: 'بطاقة', en: 'Card' }), wallet: L({ ar: 'فودافون كاش', en: 'Vodafone Cash' }), fawry: L({ ar: 'فوري', en: 'Fawry' }), cash: L({ ar: 'بعد التأكيد', en: 'After confirmation' }) })[r.pay]).filter(Boolean))]
+  const methods = [...new Set(paid.map((r) => ({ card: L({ ar: 'بطاقة', en: 'Card' }), wallet: L({ ar: 'فودافون كاش', en: 'Vodafone Cash' }), fawry: L({ ar: 'فوري', en: 'Fawry' }), cash: L({ ar: 'بعد التأكيد', en: 'After confirmation' }), instapay: 'InstaPay' })[r.pay]).filter(Boolean))]
   const Tab = ({ id, label, n }) => <button type="button" onClick={() => setSp(id === 'all' ? {} : { tab: id })} aria-pressed={tab === id} className={`rounded-full px-4 py-2 text-sm font-bold transition ${tab === id ? 'bg-brand text-white dark:bg-[#5DB58B] dark:text-[#011F15]' : 'bg-brand-100 text-brand dark:bg-[#012E1F] dark:text-[#5DB58B]'}`}>{L(label)} ({n})</button>
   return (
     <section className="wrap py-14">
