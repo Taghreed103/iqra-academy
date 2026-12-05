@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { usePrefs } from '../lib/prefs'
 import { img, teachers, plans, paths } from '../lib/data'
+import { useAdmin, login, logout, seedDemo } from '../lib/admin'
 
 /* ---------- Simple local "orders" store (demo, saved in this browser) ---------- */
 const KEY = 'iqra-orders'
@@ -96,12 +97,26 @@ export function MyBookings() {
 
 /* ---------- Admin demo: receive and process orders (status changes) ---------- */
 export function Admin() {
+  const admin = useAdmin()
+  return admin ? <AdminPanel /> : <AdminLogin />
+}
+function AdminLogin() {
+  const { L } = usePrefs()
+  const [pin, setPin] = useState(''); const [bad, setBad] = useState(false)
+  const go = (e) => { e.preventDefault(); if (login(pin)) { if (!load().length) seedDemo() } else setBad(true) }
+  return (
+    <Wrap title={L({ ar: 'دخول الأدمن', en: 'Admin sign-in' })} sub={L({ ar: 'لوحة الإدارة والإشعارات بتظهر للأدمن بس.', en: 'The admin panel and notifications are visible to the admin only.' })}>
+      <form onSubmit={go} className="card max-w-sm space-y-4 p-6"><label htmlFor="pin" className="block text-sm font-bold">{L({ ar: 'كود الدخول', en: 'Access code' })}</label><input id="pin" type="password" className="field" value={pin} onChange={(e) => { setPin(e.target.value); setBad(false) }} autoComplete="off" />{bad && <p className="text-sm text-red-600" role="alert">{L({ ar: 'الكود غلط', en: 'Wrong code' })}</p>}<button className="btn btn-cta w-full">{L({ ar: 'دخول', en: 'Sign in' })}</button></form>
+    </Wrap>)
+}
+function AdminPanel() {
   const { L, t } = usePrefs()
   const [all, setAll] = useState(load)
   const setStatus = (id, s) => { const n = all.map((o) => o.id === id ? { ...o, status: s, history: [...o.history, { s, at: new Date().toISOString() }] } : o); setAll(n); save(n) }
   const revenue = all.filter((o) => o.status !== 'cancelled').reduce((a, o) => a + o.total, 0)
   return (
     <Wrap title={L({ ar: 'لوحة الإدارة (تجريبية)', en: 'Admin panel (demo)' })} sub={L({ ar: 'استلام الطلبات وتغيير حالتها. بيانات تجريبية فقط.', en: 'Receive orders and update their status. Demo data only.' })}>
+      <button type="button" onClick={logout} className="btn btn-ghost mb-6">{L({ ar: 'تسجيل خروج', en: 'Sign out' })}</button>
       <div className="mb-6 grid gap-4 sm:grid-cols-3">{[[{ ar: 'الطلبات', en: 'Orders' }, all.length], [{ ar: 'الإيراد', en: 'Revenue' }, `${revenue} ${t('egp')}`], [{ ar: 'متوسط الطلب', en: 'Avg. order' }, all.length ? `${Math.round(revenue / Math.max(1, all.filter((o) => o.status !== 'cancelled').length))} ${t('egp')}` : '—']].map(([l, v], i) => <div key={i} className="card p-5"><span className="muted text-sm">{L(l)}</span><b className="block text-2xl">{v}</b></div>)}</div>
       {!all.length ? <p className="muted">{L({ ar: 'مفيش طلبات. اعمل طلب من صفحة الأسعار.', en: 'No orders. Place one from the Pricing page.' })}</p> :
         <div className="overflow-x-auto"><table className="w-full text-sm"><thead><tr className="text-start"><th className="p-2 text-start">ID</th><th className="p-2 text-start">{L({ ar: 'العميل', en: 'Customer' })}</th><th className="p-2 text-start">{L({ ar: 'الإجمالي', en: 'Total' })}</th><th className="p-2 text-start">{L({ ar: 'الحالة', en: 'Status' })}</th></tr></thead>
