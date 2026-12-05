@@ -19,6 +19,7 @@ const Checkout = lazy(() => X().then((m) => ({ default: m.Checkout })))
 const MyBookings = lazy(() => X().then((m) => ({ default: m.MyBookings })))
 const Admin = lazy(() => X().then((m) => ({ default: m.Admin })))
 const Contact = lazy(() => X().then((m) => ({ default: m.Contact })))
+const Notifications = lazy(() => X().then((m) => ({ default: m.Notifications })))
 const Policies = lazy(() => X().then((m) => ({ default: m.Policies })))
 const NotFound = lazy(() => P().then((m) => ({ default: m.NotFound })))
 
@@ -28,7 +29,7 @@ const titles = { '/checkout': ['pricing'], '/contact': ['contact'], '/': ['home'
 export default function App() {
   const loc = useLocation()
   const { t, lang } = usePrefs()
-  useEffect(() => { if (loc.pathname !== '/admin') trackVisit(loc.pathname, lang) }, [loc.pathname])
+  useEffect(() => { if (!['/admin', '/notifications'].includes(loc.pathname)) trackVisit(loc.pathname, lang) }, [loc.pathname])
   useEffect(() => { window.scrollTo({ top: 0, behavior: 'instant' }); const k = titles[loc.pathname]; document.title = `${t('brand')}${k ? ' · ' + t(k[0]) : ''}`; const m = document.querySelector('meta[name=description]'); if (m && desc[loc.pathname]) m.setAttribute('content', desc[loc.pathname]); document.getElementById('main')?.focus({ preventScroll: true }) }, [loc.pathname, lang, t])
   return (
     <>
@@ -50,6 +51,7 @@ export default function App() {
                 <Route path="/my-bookings" element={<MyBookings />} />
                 <Route path="/admin" element={<Admin />} />
                 <Route path="/contact" element={<Contact />} />
+                <Route path="/notifications" element={<Notifications />} />
                 <Route path="/policies" element={<Policies />} />
                 <Route path="*" element={<NotFound />} />
               </Routes>

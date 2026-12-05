@@ -2,7 +2,8 @@ import { useEffect, useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { usePrefs } from '../lib/prefs'
 import { img, teachers, plans, paths } from '../lib/data'
-import { useAdmin, login, logout, isToday } from '../lib/admin'
+import { useAdmin, login, logout, isToday, seen, markSeen } from '../lib/admin'
+import { NotifItem, isPayment } from '../components/Notify'
 import { hasDB, saveRequest, listRequests, updateRequest, deleteRequest, visitStats, onRequestsChange, trackRequest } from '../lib/db'
 
 export const STATUSES = ['received', 'paid', 'confirmed', 'scheduled', 'completed', 'cancelled']
@@ -128,8 +129,9 @@ function AdminLogin() {
 
 function Dashboard() {
   const { L, t, isAr } = usePrefs()
+  const [sp] = useSearchParams()
   const [rows, setRows] = useState([]); const [stats, setStats] = useState(null); const [err, setErr] = useState('')
-  const [q, setQ] = useState(''); const [st, setSt] = useState('all'); const [range, setRange] = useState('today'); const [edit, setEdit] = useState(null)
+  const [q, setQ] = useState(sp.get('q') || ''); const [st, setSt] = useState('all'); const [range, setRange] = useState(sp.get('q') ? 'all' : 'today'); const [edit, setEdit] = useState(null)
   const refresh = () => { listRequests().then(setRows).catch((e) => setErr(e.message)); visitStats().then(setStats) }
   useEffect(() => { refresh(); const off = onRequestsChange(refresh); const id = setInterval(refresh, 30000); return () => { off(); clearInterval(id) } }, [])
   const T = (id) => L(teachers.find((x) => x.id === id)?.name || { ar: id || '—', en: id || '—' })
@@ -176,6 +178,40 @@ function Dashboard() {
           <div><label htmlFor="e-status" className="mb-1 block text-sm font-bold">{L({ ar: 'الحالة', en: 'Status' })}</label><select id="e-status" className="field" value={edit.status} onChange={(e) => setEdit({ ...edit, status: e.target.value })}>{STATUSES.map((s) => <option key={s} value={s}>{L(S_LABEL[s])}</option>)}</select></div>
           <div className="flex gap-3"><button type="button" className="btn btn-cta flex-1" onClick={() => save(edit, { name: edit.name, phone: edit.phone, slot: edit.slot, notes: edit.notes, status: edit.status })}>{L({ ar: 'حفظ', en: 'Save' })}</button><button type="button" className="btn btn-ghost" onClick={() => setEdit(null)}>{L({ ar: 'إلغاء', en: 'Cancel' })}</button></div></div></div>}
     </Wrap>
+  )
+}
+
+
+/* ---------- Admin notifications page (same as the Figma "50 Notifications" screens) ---------- */
+export function Notifications() {
+  const admin = useAdmin()
+  if (admin === null) return <section className="wrap min-h-[50vh] py-20" />
+  return admin ? <NotificationsPage /> : <AdminLogin />
+}
+function NotificationsPage() {
+  const { L, t } = usePrefs()
+  const [sp, setSp] = useSearchParams()
+  const tab = sp.get('tab') || 'all'
+  const [rows, setRows] = useState([]); const [s] = useState(seen)
+  useEffect(() => { const f = () => listRequests().then(setRows).catch(() => {}); f(); const off = onRequestsChange(f); return () => off() }, [])
+  useEffect(() => () => markSeen(rows.map((r) => r.id)), [rows])
+  const book = rows.filter((r) => !isPayment(r)), pay = rows.filter(isPayment)
+  const shown = tab === 'bookings' ? book : tab === 'payments' ? pay : rows
+  const day = (d) => { const x = new Date(d), n = new Date(); const y = new Date(); y.setDate(n.getDate() - 1); return x.toDateString() === n.toDateString() ? 'today' : x.toDateString() === y.toDateString() ? 'yest' : 'older' }
+  const groups = [['today', { ar: 'اليوم', en: 'Today' }], ['yest', { ar: 'أمس', en: 'Yesterday' }], ['older', { ar: 'أقدم', en: 'Earlier' }]]
+  const paid = pay.filter((r) => r.status !== 'cancelled'); const total = paid.reduce((a, r) => a + (r.total || 0), 0)
+  const methods = [...new Set(paid.map((r) => ({ card: L({ ar: 'بطاقة', en: 'Card' }), wallet: L({ ar: 'فودافون كاش', en: 'Vodafone Cash' }), fawry: L({ ar: 'فوري', en: 'Fawry' }), cash: L({ ar: 'بعد التأكيد', en: 'After confirmation' }) })[r.pay]).filter(Boolean))]
+  const Tab = ({ id, label, n }) => <button type="button" onClick={() => setSp(id === 'all' ? {} : { tab: id })} aria-pressed={tab === id} className={`rounded-full px-4 py-2 text-sm font-bold transition ${tab === id ? 'bg-brand text-white dark:bg-[#5DB58B] dark:text-[#011F15]' : 'bg-brand-100 text-brand dark:bg-[#012E1F] dark:text-[#5DB58B]'}`}>{L(label)} ({n})</button>
+  return (
+    <section className="wrap py-14">
+      <div className="flex flex-wrap items-center gap-4"><div className="flex-1"><h1 className="text-4xl font-black">{L({ ar: 'الإشعارات', en: 'Notifications' })}</h1><p className="muted mt-1">{L({ ar: 'كل الحجوزات والمدفوعات اللي بتحصل على الموقع، أول بأول.', en: 'Every booking and payment on the website, as it happens.' })}</p></div><span className="rounded-full bg-amber-100 px-3.5 py-1.5 text-sm font-bold text-amber-800">🔒 {L({ ar: 'للأدمن فقط', en: 'Admin only' })}</span></div>
+      <div className="mt-6 flex flex-wrap gap-2"><Tab id="all" label={{ ar: 'الكل', en: 'All' }} n={rows.length} /><Tab id="bookings" label={{ ar: 'الحجوزات', en: 'Bookings' }} n={book.length} /><Tab id="payments" label={{ ar: 'المدفوعات', en: 'Payments' }} n={pay.length} /></div>
+      {tab === 'payments' && <div className="card mt-6 p-6"><b className="text-lg">{L({ ar: 'ملخص المدفوعات', en: 'Payments summary' })}</b><div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">{[[{ ar: 'الإجمالي', en: 'Total' }, `${total} ${t('egp')}`], [{ ar: 'عدد العمليات', en: 'Transactions' }, paid.length], [{ ar: 'متوسط الطلب', en: 'Average order' }, paid.length ? `${Math.round(total / paid.length)} ${t('egp')}` : '—'], [{ ar: 'الطرق', en: 'Methods' }, methods.join(' · ') || '—']].map(([l, v], i) => <div key={i} className="rounded-xl bg-brand-100/60 p-4 dark:bg-[#012E1F]"><span className="muted block text-sm">{L(l)}</span><b className={`block text-[var(--link)] ${i < 3 ? 'text-2xl' : 'text-sm'}`}>{v}</b></div>)}</div></div>}
+      {!shown.length ? <p className="card muted mt-8 p-10 text-center">{L({ ar: 'مفيش إشعارات هنا', en: 'No notifications here' })}</p> :
+        groups.map(([g, label]) => { const list = shown.filter((r) => day(r.created_at) === g); if (!list.length) return null; return (
+          <div key={g} className="mt-8"><h2 className="muted mb-3 text-sm font-bold">{L(label)}</h2>
+            <div className="card divide-y divide-[var(--line)] overflow-hidden">{list.map((r) => <NotifItem key={r.id} big r={r} unread={!s.has(r.id)} to={`/admin?q=${encodeURIComponent(r.ref)}`} />)}</div></div>) })}
+    </section>
   )
 }
 

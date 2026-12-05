@@ -6,6 +6,7 @@ import { Globe, Moon, Sun, Menu, X, Whats, Bell } from './Icons'
 import { teachers } from '../lib/data'
 import { useAdmin, seen, markSeen, isToday } from '../lib/admin'
 import { listRequests, onRequestsChange } from '../lib/db'
+import { NotifItem, isPayment } from './Notify'
 import { Magnetic } from './motion'
 
 const links = [['/', 'home'], ['/teachers', 'teachers'], ['/paths', 'paths'], ['/pricing', 'pricing'], ['/about', 'about'], ['/faq', 'faq']]
@@ -28,22 +29,18 @@ function AdminBell({ pill }) {
   useEffect(() => { if (!admin) return; const f = () => listRequests().then(setAll).catch(() => {}); f(); const off = onRequestsChange(f); const id = setInterval(f, 30000); return () => { off(); clearInterval(id) } }, [admin])
   if (!admin) return null
   const items = all.filter((r) => isToday(r.created_at)); const s = seen(); const unread = items.filter((x) => !s.has(x.id)).length
-  const T = (id) => L(teachers.find((t) => t.id === id)?.name || { ar: '', en: '' })
-  const ago = (at) => { const m = Math.max(1, Math.round((Date.now() - new Date(at)) / 60000)); return m < 60 ? L({ ar: `منذ ${m} دقيقة`, en: `${m} min ago` }) : L({ ar: `منذ ${Math.round(m / 60)} ساعة`, en: `${Math.round(m / 60)} h ago` }) }
-  const label = (x) => x.type === 'trial' ? L({ ar: 'حجز حصة تجريبية', en: 'New trial booking' }) : x.status === 'paid' ? L({ ar: 'تم الدفع', en: 'Payment received' }) : L({ ar: 'طلب جديد', en: 'New order' })
-  const detail = (x) => x.type === 'trial' ? `${x.name} · ${T(x.teacher)} · ${(x.slot || '').split('|')[isAr ? 0 : 1] || ''}` : `${x.name} · ${T(x.teacher)} · ${x.total} ${L({ ar: 'ج', en: 'EGP' })}`
-  const toggle = () => { if (!open) markSeen(items.map((x) => x.id)); setOpen(!open); setTick((x) => x + 1) }
+  const toggle = () => { if (open) markSeen(items.map((x) => x.id)); setOpen(!open); setTick((x) => x + 1) }
   return (
     <div className="relative">
       <button onClick={toggle} className={`${pill} relative w-10`} aria-label={L({ ar: `الإشعارات، ${unread} جديدة`, en: `Notifications, ${unread} new` })} aria-expanded={open}>
         <Bell size={18} />{unread > 0 && <span className="absolute -top-1 -end-1 grid min-w-5 h-5 place-items-center rounded-full bg-red-600 px-1 text-[11px] font-bold text-white ring-2 ring-night">{unread}</span>}
       </button>
       <AnimatePresence>{open && (
-        <motion.div initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} className="absolute end-0 top-12 z-50 w-[340px] overflow-hidden rounded-2xl border border-[var(--line)] bg-[var(--surface)] text-[var(--ink)] shadow-2xl" role="dialog" aria-label={L({ ar: 'الإشعارات', en: 'Notifications' })}>
-          <div className="flex items-center gap-2 border-b border-[var(--line)] p-4"><b className="text-base">{L({ ar: 'إشعارات النهارده', en: "Today's notifications" })}</b><span className="ms-auto rounded-full bg-brand-100 px-2 py-0.5 text-[11px] font-bold text-brand">{items.length}</span><span className="rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-bold text-amber-800">🔒 {L({ ar: 'للأدمن فقط', en: 'Admin only' })}</span></div>
-          {items.length ? <ul className="max-h-80 overflow-auto">{items.slice(0, 8).map((x) => <li key={x.id} className="border-b border-[var(--line)] p-4 text-sm"><b className="block">{label(x)}</b><span className="muted block">{detail(x)}</span><span className="text-xs font-bold text-[var(--link)]">{ago(x.created_at)}</span></li>)}</ul>
+        <motion.div initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} className="absolute end-0 top-12 z-50 w-[360px] overflow-hidden rounded-2xl border border-[var(--line)] bg-[var(--surface)] text-[var(--ink)] shadow-2xl" role="dialog" aria-label={L({ ar: 'الإشعارات', en: 'Notifications' })}>
+          <div className="flex items-center gap-2 border-b border-[var(--line)] px-4 py-3.5"><b className="text-base">{L({ ar: 'الإشعارات', en: 'Notifications' })}</b><span className="ms-auto rounded-full bg-brand-100 px-2 py-0.5 text-[11px] font-bold text-brand">{L({ ar: `${unread} جديدة`, en: `${unread} new` })}</span><span className="rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-bold text-amber-800">🔒 {L({ ar: 'للأدمن فقط', en: 'Admin only' })}</span></div>
+          {items.length ? <div className="max-h-80 divide-y divide-[var(--line)] overflow-auto">{items.slice(0, 6).map((x) => <NotifItem key={x.id} r={x} unread={!s.has(x.id)} to={`/notifications?tab=${isPayment(x) ? 'payments' : 'bookings'}`} onClick={() => setOpen(false)} />)}</div>
             : <p className="muted p-6 text-center text-sm">{L({ ar: 'مفيش حجوزات النهارده لسه', en: 'No bookings yet today' })}</p>}
-          <Link to="/admin" onClick={() => setOpen(false)} className="block p-3 text-center text-sm font-bold text-[var(--link)]">{L({ ar: 'عرض كل الطلبات', en: 'View all orders' })}</Link>
+          <Link to="/notifications" onClick={() => setOpen(false)} className="block border-t border-[var(--line)] p-3 text-center text-sm font-bold text-[var(--link)] hover:bg-white dark:hover:bg-[#1F2937]">{L({ ar: 'عرض كل الطلبات', en: 'View all orders' })}</Link>
         </motion.div>)}</AnimatePresence>
     </div>
   )
