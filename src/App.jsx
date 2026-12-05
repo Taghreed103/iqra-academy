@@ -13,14 +13,21 @@ const Paths = lazy(() => P().then((m) => ({ default: m.Paths })))
 const Pricing = lazy(() => P().then((m) => ({ default: m.Pricing })))
 const FAQ = lazy(() => P().then((m) => ({ default: m.FAQ })))
 const Book = lazy(() => P().then((m) => ({ default: m.Book })))
+const X = () => import('./pages/Extra')
+const Checkout = lazy(() => X().then((m) => ({ default: m.Checkout })))
+const MyBookings = lazy(() => X().then((m) => ({ default: m.MyBookings })))
+const Admin = lazy(() => X().then((m) => ({ default: m.Admin })))
+const Contact = lazy(() => X().then((m) => ({ default: m.Contact })))
+const Policies = lazy(() => X().then((m) => ({ default: m.Policies })))
 const NotFound = lazy(() => P().then((m) => ({ default: m.NotFound })))
 
-const titles = { '/': ['home'], '/teachers': ['teachers'], '/paths': ['paths'], '/pricing': ['pricing'], '/about': ['about'], '/faq': ['faq'], '/book': ['book'] }
+const desc = { '/': 'Book one-to-one online Quran, Tajweed and Ijazah sessions with certified teachers, in Arabic and English. Free 20-minute trial.', '/teachers': 'Browse certified Quran teachers with Ijazah, ratings and intro videos. Filter by path, gender and language.', '/pricing': 'Monthly Quran learning plans from 320 EGP: 4, 8 or 12 live sessions with a certified teacher and parent reports.', '/paths': 'Learning paths: Quran memorization, Tajweed, Ijazah, kids program, non-Arabic speakers and revision.' }
+const titles = { '/checkout': ['pricing'], '/contact': ['contact'], '/': ['home'], '/teachers': ['teachers'], '/paths': ['paths'], '/pricing': ['pricing'], '/about': ['about'], '/faq': ['faq'], '/book': ['book'] }
 
 export default function App() {
   const loc = useLocation()
   const { t, lang } = usePrefs()
-  useEffect(() => { window.scrollTo({ top: 0, behavior: 'instant' }); const k = titles[loc.pathname]; document.title = `${t('brand')}${k ? ' · ' + t(k[0]) : ''}`; document.getElementById('main')?.focus({ preventScroll: true }) }, [loc.pathname, lang, t])
+  useEffect(() => { window.scrollTo({ top: 0, behavior: 'instant' }); const k = titles[loc.pathname]; document.title = `${t('brand')}${k ? ' · ' + t(k[0]) : ''}`; const m = document.querySelector('meta[name=description]'); if (m && desc[loc.pathname]) m.setAttribute('content', desc[loc.pathname]); document.getElementById('main')?.focus({ preventScroll: true }) }, [loc.pathname, lang, t])
   return (
     <>
       <Header />
@@ -37,6 +44,11 @@ export default function App() {
                 <Route path="/pricing" element={<Pricing />} />
                 <Route path="/faq" element={<FAQ />} />
                 <Route path="/book" element={<Book />} />
+                <Route path="/checkout" element={<Checkout />} />
+                <Route path="/my-bookings" element={<MyBookings />} />
+                <Route path="/admin" element={<Admin />} />
+                <Route path="/contact" element={<Contact />} />
+                <Route path="/policies" element={<Policies />} />
                 <Route path="*" element={<NotFound />} />
               </Routes>
             </Suspense>

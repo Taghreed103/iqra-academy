@@ -124,7 +124,7 @@ export function Pricing() {
             <h2 className="text-xl font-bold">{L(p.name)}</h2>
             <div className="my-5 text-5xl font-black">{p.price}<span className="muted ms-2 text-base font-normal">{t('egp')} {t('perMonth')}</span></div>
             <ul className="mb-8 space-y-3 text-sm">{[{ ar: `${p.sessions} حصص شهريًا`, en: `${p.sessions} sessions / month` }, { ar: 'معلم مجاز بالسند', en: 'Teacher certified with sanad' }, { ar: 'تقرير شهري لولي الأمر', en: 'Monthly parent report' }, { ar: 'إلغاء في أي وقت', en: 'Cancel anytime' }].map((x, k) => <li key={k} className="flex items-center gap-2"><Check size={18} className="text-[var(--link)]" />{L(x)}</li>)}</ul>
-            <Link to={`/book?plan=${p.id}`} className={`btn w-full ${p.popular ? 'btn-cta' : 'btn-ghost'}`}>{L({ ar: 'اشترك', en: 'Subscribe' })}</Link>
+            <Link to={`/checkout?plan=${p.id}`} className={`btn w-full ${p.popular ? 'btn-cta' : 'btn-ghost'}`}>{L({ ar: 'اشترك', en: 'Subscribe' })}</Link>
           </Tilt></Reveal>
         ))}
       </div><p className="muted mt-8 text-center">{L({ ar: 'أول حصة تجريبية مجانًا · تقدر تلغي في أي وقت', en: 'First trial session free · Cancel anytime' })}</p></section>

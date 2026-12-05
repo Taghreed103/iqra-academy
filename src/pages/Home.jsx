@@ -26,7 +26,7 @@ export function Testimonials() {
   const row = [...testimonials, ...testimonials]
   return (
     <section className="overflow-hidden py-24" aria-labelledby="t-h">
-      <div className="wrap"><SectionHead center eyebrow={L({ ar: 'آراء أولياء الأمور', en: 'Testimonials' })} title={L({ ar: 'عائلات في 15 دولة بتثق فينا', en: 'Families in 15 countries trust us' })} /></div>
+      <div className="wrap"><SectionHead center eyebrow={L({ ar: 'آراء أولياء الأمور', en: 'Testimonials' })} title={L({ ar: 'عائلات في 15 دولة بتثق فينا', en: 'Families in 15 countries trust us' })} /><p className="muted -mt-6 mb-6 text-center text-xs">{L({ ar: 'آراء تجريبية للعرض (Demo)', en: 'Demo reviews for presentation' })}</p></div>
       <div className="group relative [mask-image:linear-gradient(90deg,transparent,#000_10%,#000_90%,transparent)]">
         <ul className="flex w-max gap-5 animate-marquee group-hover:[animation-play-state:paused]">
           {row.map((x, k) => (
