@@ -5,11 +5,13 @@ import { usePrefs } from '../lib/prefs'
 import { Globe, Moon, Sun, Menu, X, Whats, Bell } from './Icons'
 import { teachers } from '../lib/data'
 import { useAdmin, seen, markSeen, isToday } from '../lib/admin'
-import { listRequests, onRequestsChange } from '../lib/db'
+import { listRequests, onRequestsChange, listChanges, onTableChange } from '../lib/db'
+import { useStudent } from '../lib/student'
+import { img } from '../lib/data'
 import { NotifItem, isPayment } from './Notify'
 import { Magnetic } from './motion'
 
-const links = [['/', 'home'], ['/teachers', 'teachers'], ['/paths', 'paths'], ['/pricing', 'pricing'], ['/about', 'about'], ['/faq', 'faq']]
+const links = [['/', 'home'], ['/quran', 'quran'], ['/teachers', 'teachers'], ['/paths', 'paths'], ['/pricing', 'pricing'], ['/about', 'about'], ['/faq', 'faq']]
 
 function Logo() {
   const { t } = usePrefs()
@@ -26,9 +28,10 @@ function AdminBell({ pill }) {
   const admin = useAdmin()
   const [open, setOpen] = useState(false)
   const [all, setAll] = useState([]); const [, setTick] = useState(0)
-  useEffect(() => { if (!admin) return; const f = () => listRequests().then(setAll).catch(() => {}); f(); const off = onRequestsChange(f); const id = setInterval(f, 30000); return () => { off(); clearInterval(id) } }, [admin])
+  const [chg, setChg] = useState([])
+  useEffect(() => { if (!admin) return; const f = () => { listRequests().then(setAll).catch(() => {}); listChanges().then((c) => setChg(c.filter((x) => x.status === 'pending'))) }; f(); const off = onRequestsChange(f), off2 = onTableChange('change_requests', f); const id = setInterval(f, 30000); return () => { off(); off2(); clearInterval(id) } }, [admin])
   if (!admin) return null
-  const items = all.filter((r) => isToday(r.created_at)); const s = seen(); const unread = items.filter((x) => !s.has(x.id)).length
+  const items = all.filter((r) => isToday(r.created_at)); const s = seen(); const unread = items.filter((x) => !s.has(x.id)).length + chg.length
   const toggle = () => { if (open) markSeen(items.map((x) => x.id)); setOpen(!open); setTick((x) => x + 1) }
   return (
     <div className="relative">
@@ -38,12 +41,20 @@ function AdminBell({ pill }) {
       <AnimatePresence>{open && (
         <motion.div initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} className="absolute end-0 top-12 z-50 w-[360px] overflow-hidden rounded-2xl border border-[var(--line)] bg-[var(--surface)] text-[var(--ink)] shadow-2xl" role="dialog" aria-label={L({ ar: 'الإشعارات', en: 'Notifications' })}>
           <div className="flex items-center gap-2 border-b border-[var(--line)] px-4 py-3.5"><b className="text-base">{L({ ar: 'الإشعارات', en: 'Notifications' })}</b><span className="ms-auto rounded-full bg-brand-100 px-2 py-0.5 text-[11px] font-bold text-brand">{L({ ar: `${unread} جديدة`, en: `${unread} new` })}</span><span className="rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-bold text-amber-800">🔒 {L({ ar: 'للأدمن فقط', en: 'Admin only' })}</span></div>
+          {chg.length > 0 && <Link to="/admin#changes" onClick={() => setOpen(false)} className="flex items-center gap-3 border-b border-[var(--line)] bg-amber-50 px-4 py-3 text-sm font-bold text-amber-900 hover:bg-white dark:bg-[#2A2410] dark:text-amber-200">⚠️ {L({ ar: `${chg.length} طلب إلغاء/تغيير ميعاد مستني ردك`, en: `${chg.length} cancel/reschedule request(s) waiting` })}</Link>}
           {items.length ? <div className="max-h-80 divide-y divide-[var(--line)] overflow-auto">{items.slice(0, 6).map((x) => <NotifItem key={x.id} r={x} unread={!s.has(x.id)} to={`/notifications?tab=${isPayment(x) ? 'payments' : 'bookings'}`} onClick={() => setOpen(false)} />)}</div>
             : <p className="muted p-6 text-center text-sm">{L({ ar: 'مفيش حجوزات النهارده لسه', en: 'No bookings yet today' })}</p>}
           <Link to="/notifications" onClick={() => setOpen(false)} className="block border-t border-[var(--line)] p-3 text-center text-sm font-bold text-[var(--link)] hover:bg-white dark:hover:bg-[#1F2937]">{L({ ar: 'عرض كل الطلبات', en: 'View all orders' })}</Link>
         </motion.div>)}</AnimatePresence>
     </div>
   )
+}
+
+function AccountBtn({ pill }) {
+  const { L } = usePrefs(); const me = useStudent()
+  return <Link to="/account" className={`${pill} w-10 overflow-hidden`} aria-label={L({ ar: 'حسابي', en: 'My account' })} title={me?.name || L({ ar: 'حسابي', en: 'My account' })}>
+    {me ? <img src={img(me.avatar)} alt="" width="40" height="40" className="size-full bg-mint object-cover" /> : <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4" /><path d="M4 21c0-4 4-6 8-6s8 2 8 6" /></svg>}
+  </Link>
 }
 
 export function Header() {
@@ -76,6 +87,7 @@ export function Header() {
           <div className="flex items-center gap-2">
             <button onClick={toggleLang} className={`${pill} !flex items-center gap-1.5 px-3 text-[13px] font-bold`} aria-label={t('langLabel')}><Globe size={17} />{t('lang')}</button>
             <AdminBell pill={pill} />
+            <AccountBtn pill={pill} />
             <button onClick={toggleDark} className={`${pill} w-10`} aria-label={dark ? t('light') : t('dark')} aria-pressed={dark}>
               <AnimatePresence mode="wait" initial={false}><motion.span key={dark ? 's' : 'm'} initial={{ rotate: -90, scale: 0.4, opacity: 0 }} animate={{ rotate: 0, scale: 1, opacity: 1 }} exit={{ rotate: 90, scale: 0.4, opacity: 0 }} transition={{ duration: 0.35 }}>{dark ? <Sun size={18} /> : <Moon size={18} />}</motion.span></AnimatePresence>
             </button>
@@ -110,7 +122,7 @@ export function Footer() {
       <div className="wrap grid gap-10 py-16 md:grid-cols-4">
         <div className="space-y-4"><Logo /><p className="text-sm text-white/75">{t('footerAbout')}</p></div>
         <nav aria-label={t('quick')}><h2 className="mb-4 font-bold text-white">{t('quick')}</h2><ul className="space-y-2.5 text-sm">{links.slice(0, 4).map(([to, k]) => <li key={to}><Link className="hover:text-gold" to={to}>{t(k)}</Link></li>)}</ul></nav>
-        <nav aria-label={t('academy')}><h2 className="mb-4 font-bold text-white">{t('academy')}</h2><ul className="space-y-2.5 text-sm">{links.slice(4).map(([to, k]) => <li key={to}><Link className="hover:text-gold" to={to}>{t(k)}</Link></li>)}<li><Link className="hover:text-gold" to="/book">{t('book')}</Link></li><li><Link className="hover:text-gold" to="/contact">{t('contact')}</Link></li><li><Link className="hover:text-gold" to="/my-bookings">My bookings</Link></li><li><Link className="hover:text-gold" to="/policies">Policies</Link></li></ul></nav>
+        <nav aria-label={t('academy')}><h2 className="mb-4 font-bold text-white">{t('academy')}</h2><ul className="space-y-2.5 text-sm">{links.slice(4).map(([to, k]) => <li key={to}><Link className="hover:text-gold" to={to}>{t(k)}</Link></li>)}<li><Link className="hover:text-gold" to="/book">{t('book')}</Link></li><li><Link className="hover:text-gold" to="/contact">{t('contact')}</Link></li><li><Link className="hover:text-gold" to="/account">{t('account')}</Link></li><li><Link className="hover:text-gold" to="/policies">Policies</Link></li></ul></nav>
         <div><h2 className="mb-4 font-bold text-white">{t('contact')}</h2><ul className="space-y-2.5 text-sm"><li><a href="https://wa.me/201021012724" className="hover:text-gold"><bdi dir="ltr">+20 102 101 2724</bdi></a></li><li><a href="mailto:engtaghreedsaid@gmail.com" className="hover:text-gold">engtaghreedsaid@gmail.com</a></li></ul></div>
       </div>
       <div className="wrap flex flex-wrap justify-between gap-3 border-t border-white/15 py-6 text-xs"><span>{t('rights')}</span><span className="text-gold">{t('design')}</span></div>

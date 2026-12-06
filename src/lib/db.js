@@ -15,13 +15,15 @@ const uid = () => (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) 
 
 /** Save a booking or order. Returns the saved row (with ref). */
 export async function saveRequest(r) {
-  const row = { ...r, status: r.status || 'received' }
+  const id = uid(), ref = 'IQ-' + Math.random().toString(36).slice(2, 8).toUpperCase()
+  const row = { ...r, id, ref, status: r.status || 'received' }
   if (sb) {
-    const { data, error } = await sb.from('requests').insert(row).select('id, ref, status, created_at').single()
-    if (!error) return { ...row, ...data }
+    // no .select(): guests are not allowed to read rows back (privacy), so we create id/ref here
+    const { error } = await sb.from('requests').insert(row)
+    if (!error) return { ...row, created_at: new Date().toISOString() }
     console.warn('Supabase insert failed, saved locally', error)
   }
-  const local = { ...row, id: uid(), ref: 'IQ-' + Date.now().toString().slice(-6), created_at: new Date().toISOString(), updated_at: new Date().toISOString() }
+  const local = { ...row, created_at: new Date().toISOString(), updated_at: new Date().toISOString() }
   writeLocal([local, ...readLocal()])
   return local
 }
@@ -84,4 +86,50 @@ export async function trackRequest(ref, phone) {
   if (!sb) { const r = readLocal().find((x) => x.ref === ref.trim().toUpperCase() && x.phone.replace(/\D/g, '') === phone.replace(/\D/g, '')); return r || null }
   const { data } = await sb.rpc('track_request', { p_ref: ref, p_phone: phone })
   return data?.[0] || null
+}
+
+/* ---------------- Students ---------------- */
+export async function studentSignUp({ email, password, name, phone, avatar }) {
+  if (!sb) return { error: 'no-db' }
+  const { data, error } = await sb.auth.signUp({ email, password, options: { data: { name, phone, avatar } } })
+  if (error) return { error: error.message }
+  return { ok: true, needsConfirm: !data.session }
+}
+export async function studentSignIn(email, password) {
+  if (!sb) return { error: 'no-db' }
+  const { error } = await sb.auth.signInWithPassword({ email, password })
+  return error ? { error: error.message } : { ok: true }
+}
+export async function studentSignOut() { if (sb) await sb.auth.signOut() }
+export async function getProfile() {
+  if (!sb) return null
+  const { data: { user } } = await sb.auth.getUser()
+  if (!user) return null
+  const { data } = await sb.from('profiles').select('*').eq('id', user.id).maybeSingle()
+  return { id: user.id, email: user.email, name: data?.name || user.user_metadata?.name || '', phone: data?.phone || user.user_metadata?.phone || '', avatar: data?.avatar || 'avatar-young-man' }
+}
+export async function updateProfile(id, patch) {
+  const { error } = await sb.from('profiles').upsert({ id, ...patch }); if (error) throw error
+}
+export async function myRequests(userId) {
+  const { data, error } = await sb.from('requests').select('*').eq('user_id', userId).order('created_at', { ascending: false })
+  if (error) throw error; return data
+}
+export async function myChanges(userId) {
+  const { data } = await sb.from('change_requests').select('*').eq('user_id', userId).order('created_at', { ascending: false }); return data || []
+}
+export async function requestChange(request_id, kind, new_slot, reason) {
+  const { error } = await sb.from('change_requests').insert({ request_id, kind, new_slot: new_slot || null, reason: reason || null }); if (error) throw error
+}
+export async function listChanges() {
+  if (!sb) return []
+  const { data } = await sb.from('change_requests').select('*, requests(ref, name, phone, slot, plan, teacher, total)').order('created_at', { ascending: false }).limit(200); return data || []
+}
+export async function decideChange(id, approve, note) {
+  const { error } = await sb.rpc('decide_change', { p_id: id, p_approve: approve, p_note: note || null }); if (error) throw error
+}
+export function onTableChange(table, cb) {
+  if (!sb) return () => {}
+  const ch = sb.channel(table + '-live-' + uid()).on('postgres_changes', { event: '*', schema: 'public', table }, cb).subscribe()
+  return () => sb.removeChannel(ch)
 }

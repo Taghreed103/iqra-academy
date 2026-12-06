@@ -1,0 +1,219 @@
+// Quran: surah index, full surah text (Uthmani script with tashkeel) and a recitation player.
+// Text + surah list come from api.alquran.cloud, audio streams from mp3quran.net (both free, no keys).
+// Nothing heavy is bundled: data is fetched on demand and cached for the session.
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { Link, useParams, useNavigate } from 'react-router'
+import { usePrefs } from '../lib/prefs'
+
+const API = 'https://api.alquran.cloud/v1'
+const cached = async (key, url) => {
+  try { const c = sessionStorage.getItem(key); if (c) return JSON.parse(c) } catch {}
+  const r = await fetch(url).then((x) => x.json())
+  try { sessionStorage.setItem(key, JSON.stringify(r.data)) } catch {}
+  return r.data
+}
+function useQuranFont() {
+  useEffect(() => {
+    if (document.getElementById('amiri-quran')) return
+    const l = document.createElement('link'); l.id = 'amiri-quran'; l.rel = 'stylesheet'
+    l.href = 'https://fonts.googleapis.com/css2?family=Amiri+Quran&family=Amiri:wght@700&display=swap'
+    document.head.appendChild(l)
+  }, [])
+}
+const QF = { fontFamily: "'Amiri Quran', 'Amiri', serif" }
+const NF = { fontFamily: "'Amiri', serif" }
+const arNum = (n) => String(n).replace(/\d/g, (d) => '٠١٢٣٤٥٦٧٨٩'[d])
+const cleanName = (s) => s.replace(/^سُورَةُ\s*/, '')
+function useSurahs() {
+  const [s, setS] = useState(null); const [err, setErr] = useState(false)
+  useEffect(() => { cached('iqra-surahs', `${API}/surah`).then(setS).catch(() => setErr(true)) }, [])
+  return [s, err]
+}
+const Loading = () => <div className="grid min-h-[40vh] place-items-center"><div className="size-10 animate-spin rounded-full border-4 border-[var(--line)] border-t-brand" /></div>
+const Failed = ({ L }) => <p className="card mt-8 p-8 text-center muted">{L({ ar: 'مش قادرين نوصل لبيانات المصحف دلوقتي. اتأكد من النت وجرب تاني.', en: "Couldn't load Quran data. Check your connection and try again." })}</p>
+
+/* ---------------- Index: 114 surahs ---------------- */
+export function QuranIndex() {
+  const { L, isAr } = usePrefs(); useQuranFont()
+  const [list, err] = useSurahs()
+  const [q, setQ] = useState(''); const [type, setType] = useState('all')
+  const shown = useMemo(() => (list || []).filter((s) => (type === 'all' || s.revelationType === type) && (!q || `${s.number} ${s.name} ${s.englishName} ${s.englishNameTranslation}`.toLowerCase().includes(q.toLowerCase().trim()))), [list, q, type])
+  return (
+    <section className="wrap py-16">
+      <span className="text-sm font-bold text-[var(--link)]">{L({ ar: 'المصحف الشريف', en: 'The Holy Quran' })}</span>
+      <h1 className="mt-2 text-4xl font-black md:text-5xl">{L({ ar: 'سور القرآن الكريم', en: 'Surahs of the Quran' })}</h1>
+      <p className="muted mt-3 max-w-2xl">{L({ ar: '١١٤ سورة بالرسم العثماني والتشكيل الكامل، مع تلاوات لأشهر القراء.', en: '114 surahs in Uthmani script with full diacritics, plus recitations by renowned reciters.' })}</p>
+      <div className="mt-8 flex flex-wrap gap-3">
+        <input className="field max-w-sm" placeholder={L({ ar: 'ابحث باسم السورة أو رقمها', en: 'Search by name or number' })} aria-label="Search" value={q} onChange={(e) => setQ(e.target.value)} />
+        <div className="flex rounded-2xl bg-[var(--subtle)] p-1">{[['all', { ar: 'الكل', en: 'All' }], ['Meccan', { ar: 'مكية', en: 'Meccan' }], ['Medinan', { ar: 'مدنية', en: 'Medinan' }]].map(([k, l]) => <button key={k} type="button" onClick={() => setType(k)} aria-pressed={type === k} className={`rounded-xl px-4 py-2 text-sm font-bold ${type === k ? 'bg-[var(--surface)] shadow' : 'muted'}`}>{L(l)}</button>)}</div>
+      </div>
+      {err ? <Failed L={L} /> : !list ? <Loading /> :
+        <ol className="mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">{shown.map((s) => (
+          <li key={s.number}><Link to={`/quran/${s.number}`} className="group card flex items-center gap-4 p-4 transition duration-200 hover:-translate-y-0.5 hover:border-brand hover:bg-brand hover:text-white hover:shadow-lg focus-visible:bg-brand focus-visible:text-white">
+            <span className="relative grid size-12 shrink-0 place-items-center font-black text-[var(--link)] group-hover:text-white"><svg viewBox="0 0 48 48" className="absolute inset-0 size-full" aria-hidden="true"><path d="M24 2l6.4 6.6 9.2.1.1 9.2L46 24l-6.3 6.1-.1 9.5-9.2.1L24 46l-6.4-6.3-9.2-.1-.1-9.5L2 24l6.3-6.1.1-9.2 9.2-.1z" fill="none" stroke="currentColor" strokeWidth="1.6" /></svg><span className="relative text-sm">{isAr ? arNum(s.number) : s.number}</span></span>
+            <span className="min-w-0 flex-1"><b className="block truncate text-sm">{s.englishName}</b><span className="muted block truncate text-xs group-hover:text-white/80">{s.englishNameTranslation}</span></span>
+            <span className="text-end"><b className="block text-xl leading-tight" style={NF}>{cleanName(s.name)}</b><span className="muted text-[11px] group-hover:text-white/80">{s.revelationType === 'Meccan' ? L({ ar: 'مكية', en: 'Meccan' }) : L({ ar: 'مدنية', en: 'Medinan' })} · {s.numberOfAyahs} {L({ ar: 'آية', en: 'ayahs' })}</span></span>
+          </Link></li>))}</ol>}
+      {list && !shown.length && <p className="muted card mt-8 p-8 text-center">{L({ ar: 'مفيش سورة بالاسم ده', en: 'No surah matches' })}</p>}
+    </section>)
+}
+
+/* ---------------- One surah: full text ---------------- */
+const BASMALA = 'بِسۡمِ ٱللَّهِ ٱلرَّحۡمَٰنِ ٱلرَّحِیمِ'
+export function Surah() {
+  const { L, isAr } = usePrefs(); useQuranFont()
+  const n = Math.min(114, Math.max(1, +useParams().n || 1))
+  const [d, setD] = useState(null); const [err, setErr] = useState(false); const [size, setSize] = useState(30)
+  useEffect(() => { setD(null); setErr(false); cached(`iqra-surah-${n}`, `${API}/surah/${n}/quran-uthmani`).then(setD).catch(() => setErr(true)); scrollTo({ top: 0 }) }, [n])
+  if (err) return <section className="wrap py-16"><Failed L={L} /></section>
+  if (!d) return <section className="wrap py-16"><Loading /></section>
+  const ayahs = d.ayahs.map((a, i) => (i === 0 && n !== 1 && a.text.startsWith(BASMALA.slice(0, 6)) ? { ...a, text: a.text.replace(/^بِسۡمِ\s+ٱللَّهِ\s+ٱلرَّحۡمَٰنِ\s+ٱلرَّحِیمِ\s*/, '') } : a))
+  const meccan = d.revelationType === 'Meccan'
+  return (
+    <section className="wrap max-w-4xl py-12">
+      <nav className="muted mb-6 text-sm" aria-label="Breadcrumb"><Link to="/quran" className="hover:underline">{L({ ar: 'المصحف', en: 'Quran' })}</Link> / {cleanName(d.name)}</nav>
+      <header className="relative overflow-hidden rounded-3xl bg-deep p-8 text-center text-white md:p-12">
+        <div className="absolute inset-0 opacity-10" style={{ backgroundImage: 'radial-gradient(circle at 20% 20%, #E8C468 0 2px, transparent 3px), radial-gradient(circle at 80% 60%, #E8C468 0 2px, transparent 3px)', backgroundSize: '40px 40px' }} aria-hidden="true" />
+        <p className="relative text-sm font-bold text-gold">{L({ ar: `السورة رقم ${arNum(n)}`, en: `Surah ${n}` })}</p>
+        <h1 className="relative mt-2 text-5xl md:text-6xl" style={NF}>{d.name}</h1>
+        <p className="relative mt-2 text-white/80">{d.englishName} · {d.englishNameTranslation}</p>
+        <div className="relative mt-6 flex flex-wrap justify-center gap-3 text-sm">{[[meccan ? { ar: 'مكية', en: 'Meccan' } : { ar: 'مدنية', en: 'Medinan' }, meccan ? '🕋' : '🕌'], [{ ar: `${d.numberOfAyahs} آية`, en: `${d.numberOfAyahs} ayahs` }, '📖'], [{ ar: `الجزء ${d.ayahs[0].juz}`, en: `Juz ${d.ayahs[0].juz}` }, '📚'], [{ ar: `الصفحة ${d.ayahs[0].page}`, en: `Page ${d.ayahs[0].page}` }, '📄']].map(([l, ic], i) => <span key={i} className="rounded-full bg-white/10 px-4 py-1.5 font-bold">{ic} {L(l)}</span>)}</div>
+        <Link to={`/quran/${n}/listen`} className="btn btn-cta relative mt-8">▶ {L({ ar: 'استمع للسورة بصوت القراء', en: 'Listen to this surah' })}</Link>
+      </header>
+      <div className="card mt-6 p-5 text-sm leading-relaxed"><b>{L({ ar: 'عن السورة', en: 'About this surah' })}</b><p className="muted mt-1">{L(meccan
+        ? { ar: `سورة ${cleanName(d.name)} سورة مكية، نزلت في مكة قبل الهجرة، وعدد آياتها ${d.numberOfAyahs} آية. السور المكية بتركز غالبًا على العقيدة والتوحيد واليوم الآخر وقصص الأنبياء.`, en: `${d.englishName} is a Meccan surah, revealed in Makkah before the Hijrah, with ${d.numberOfAyahs} ayahs. Meccan surahs mostly focus on faith, the oneness of Allah, the Hereafter and the stories of the prophets.` }
+        : { ar: `سورة ${cleanName(d.name)} سورة مدنية، نزلت في المدينة بعد الهجرة، وعدد آياتها ${d.numberOfAyahs} آية. السور المدنية بتهتم غالبًا بالأحكام والتشريع وتنظيم حياة المجتمع المسلم.`, en: `${d.englishName} is a Medinan surah, revealed in Madinah after the Hijrah, with ${d.numberOfAyahs} ayahs. Medinan surahs mostly deal with rulings, legislation and organising Muslim society.` })}</p></div>
+      <div className="mt-6 flex items-center justify-end gap-2 text-sm"><span className="muted">{L({ ar: 'حجم الخط', en: 'Text size' })}</span><button type="button" className="btn btn-ghost !px-3 !py-1" onClick={() => setSize((s) => Math.max(20, s - 4))} aria-label="Smaller">A−</button><button type="button" className="btn btn-ghost !px-3 !py-1" onClick={() => setSize((s) => Math.min(48, s + 4))} aria-label="Larger">A+</button></div>
+      <article lang="ar" dir="rtl" className="card mt-3 p-6 md:p-10">
+        {n !== 1 && n !== 9 && <p className="mb-6 text-center text-3xl text-[var(--link)]" style={QF}>{BASMALA}</p>}
+        <p className="text-justify" style={{ ...QF, fontSize: size, lineHeight: 2.3 }}>{ayahs.map((a) => <span key={a.number}>{a.text} <span className="mx-1 inline-grid size-[1.4em] place-items-center rounded-full border-2 border-gold align-middle text-[0.5em] font-bold text-[var(--link)]" style={NF} aria-label={`آية ${a.numberInSurah}`}>{arNum(a.numberInSurah)}</span> </span>)}</p>
+      </article>
+      <div className="mt-8 flex justify-between gap-3">{n > 1 ? <Link to={`/quran/${n - 1}`} className="btn btn-ghost">{isAr ? '→' : '←'} {L({ ar: 'السورة السابقة', en: 'Previous surah' })}</Link> : <span />}{n < 114 && <Link to={`/quran/${n + 1}`} className="btn btn-ghost">{L({ ar: 'السورة التالية', en: 'Next surah' })} {isAr ? '←' : '→'}</Link>}</div>
+    </section>)
+}
+
+/* ---------------- Listen: reciter + YouTube-style player ---------------- */
+// Audio sources verified from mp3quran.net API (Hafs 'an 'Asim, murattal). `only` = surahs available.
+export const RECITERS = [
+  { id: 'afasy', ar: 'مشاري راشد العفاسي', en: 'Mishary Alafasy', country: '🇰🇼', cAr: 'الكويت', cEn: 'Kuwait', server: 'https://cdn.mp3quran.net/audio/mishary-alafasy/r1/', hue: 160 },
+  { id: 'yasser', ar: 'ياسر الدوسري', en: 'Yasser Al-Dosari', country: '🇸🇦', cAr: 'السعودية', cEn: 'Saudi Arabia', server: 'https://cdn.mp3quran.net/audio/yasser-dosari/r1/', hue: 200 },
+  { id: 'maher', ar: 'ماهر المعيقلي', en: 'Maher Al-Muaiqly', country: '🇸🇦', cAr: 'السعودية', cEn: 'Saudi Arabia', server: 'https://cdn.mp3quran.net/audio/maher-muaiqly/r1/', hue: 30 },
+  { id: 'sudais', ar: 'عبدالرحمن السديس', en: 'Abdulrahman Al-Sudais', country: '🇸🇦', cAr: 'السعودية', cEn: 'Saudi Arabia', server: 'https://cdn.mp3quran.net/audio/abdulrahman-sudais/r1/', hue: 260 },
+  { id: 'shuraim', ar: 'سعود الشريم', en: 'Saud Al-Shuraim', country: '🇸🇦', cAr: 'السعودية', cEn: 'Saudi Arabia', server: 'https://cdn.mp3quran.net/audio/saud-shuraim/r1/', hue: 340 },
+  { id: 'ghamdi', ar: 'سعد الغامدي', en: 'Saad Al-Ghamdi', country: '🇸🇦', cAr: 'السعودية', cEn: 'Saudi Arabia', server: 'https://cdn.mp3quran.net/audio/saad-ghamdi/r1/', hue: 100 },
+  { id: 'qatami', ar: 'ناصر القطامي', en: 'Nasser Al-Qatami', country: '🇸🇦', cAr: 'السعودية', cEn: 'Saudi Arabia', server: 'https://cdn.mp3quran.net/audio/nasser-qatami/r1/', hue: 190 },
+  { id: 'basit', ar: 'عبدالباسط عبدالصمد', en: 'Abdulbasit Abdulsamad', country: '🇪🇬', cAr: 'مصر', cEn: 'Egypt', server: 'https://cdn.mp3quran.net/audio/abdulbasit-abdulsamad/r3/', hue: 45 },
+  { id: 'minshawi', ar: 'محمد صديق المنشاوي', en: 'Mohamed Siddiq Al-Minshawi', country: '🇪🇬', cAr: 'مصر', cEn: 'Egypt', server: 'https://cdn.mp3quran.net/audio/muhammad-minshawi/r1/', hue: 15 },
+  { id: 'husary', ar: 'محمود خليل الحصري', en: 'Mahmoud Khalil Al-Hussary', country: '🇪🇬', cAr: 'مصر', cEn: 'Egypt', server: 'https://cdn.mp3quran.net/audio/mahmoud-husary/r1/', hue: 120 },
+  { id: 'banna', ar: 'محمود علي البنا', en: 'Mahmoud Ali Al-Banna', country: '🇪🇬', cAr: 'مصر', cEn: 'Egypt', server: 'https://cdn.mp3quran.net/audio/mahmoud-banna/r1/', hue: 280 },
+  { id: 'tablawi', ar: 'محمد الطبلاوي', en: 'Mohamed Al-Tablawi', country: '🇪🇬', cAr: 'مصر', cEn: 'Egypt', server: 'https://cdn.mp3quran.net/audio/muhammad-tablawi/r1/', hue: 220 },
+  { id: 'rifaat', ar: 'محمد رفعت', en: 'Mohamed Refaat', country: '🇪🇬', cAr: 'مصر', cEn: 'Egypt', server: 'https://cdn.mp3quran.net/audio/muhammad-refaat/r1/', hue: 0, only: [1, 10, 11, 12, 17, 18, 19, 20, 48, 54, 55, 56, 69, 72, 73, 75, 76, 77, 78, 79, 81, 82, 83, 85, 86, 87, 88, 89, 96, 98, 100] },
+]
+const fmt = (t) => !isFinite(t) ? '0:00' : `${Math.floor(t / 3600) ? Math.floor(t / 3600) + ':' : ''}${String(Math.floor(t / 60) % 60).padStart(Math.floor(t / 3600) ? 2 : 1, '0')}:${String(Math.floor(t % 60)).padStart(2, '0')}`
+
+// Reciter portrait: an illustrated card (no third-party photos). To use real photos you own the rights to,
+// put them in public/img/reciters/<id>.webp — the card shows the photo automatically when the file exists.
+function Portrait({ r, L }) {
+  const [photo, setPhoto] = useState(true)
+  useEffect(() => setPhoto(true), [r.id])
+  const initials = r.ar.split(' ').filter((w) => !['محمد', 'عبد'].includes(w)).slice(-1)[0]
+  return (
+    <div className="relative aspect-[3/4] overflow-hidden rounded-3xl text-white shadow-xl" style={{ background: `linear-gradient(160deg, hsl(${r.hue} 45% 22%), hsl(${(r.hue + 40) % 360} 55% 10%))` }}>
+      {photo && <img src={`./img/reciters/${r.id}.webp`} alt={L({ ar: r.ar, en: r.en })} className="absolute inset-0 size-full object-cover" onError={() => setPhoto(false)} />}
+      {!photo && <>
+        <svg className="absolute inset-0 size-full opacity-15" aria-hidden="true"><defs><pattern id={'p' + r.id} width="56" height="56" patternUnits="userSpaceOnUse"><path d="M28 4l7 17 17 7-17 7-7 17-7-17-17-7 17-7z" fill="none" stroke="#E8C468" strokeWidth="1" /></pattern></defs><rect width="100%" height="100%" fill={`url(#p${r.id})`} /></svg>
+        <div className="absolute inset-x-0 top-[18%] grid place-items-center"><div className="grid size-40 place-items-center rounded-full border-4 border-gold/70 bg-black/20 text-6xl backdrop-blur-sm md:size-48 md:text-7xl" style={NF}>{initials}</div></div>
+      </>}
+      <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/85 via-black/40 to-transparent p-6 pt-20">
+        <span className="rounded-full bg-white/15 px-3 py-1 text-xs font-bold">{r.country} {L({ ar: r.cAr, en: r.cEn })}</span>
+        <h2 className="mt-3 text-3xl leading-tight" style={NF}>{r.ar}</h2>
+        <p className="text-sm text-white/75">{r.en} · {L({ ar: 'حفص عن عاصم · مرتل', en: "Hafs 'an 'Asim · Murattal" })}</p>
+      </div>
+    </div>)
+}
+
+function Player({ src, title, sub, onEnded, L, disabled }) {
+  const a = useRef(null), box = useRef(null)
+  const [st, setSt] = useState({ playing: false, t: 0, d: 0, buf: 0, wait: false, vol: 1, muted: false, rate: 1, err: false, started: false, hover: true })
+  const up = (p) => setSt((s) => ({ ...s, ...p }))
+  useEffect(() => { up({ playing: false, t: 0, d: 0, buf: 0, err: false, started: false }) }, [src])
+  useEffect(() => { let id; const f = () => { up({ hover: true }); clearTimeout(id); id = setTimeout(() => up({ hover: false }), 2500) }; const el = box.current; el?.addEventListener('mousemove', f); return () => { el?.removeEventListener('mousemove', f); clearTimeout(id) } }, [])
+  const toggle = () => { const el = a.current; if (!el || disabled) return; if (el.paused) { up({ started: true }); el.play().catch(() => up({ err: true })) } else el.pause() }
+  const seek = (x) => { const el = a.current; if (el && isFinite(el.duration)) el.currentTime = Math.min(el.duration, Math.max(0, x)) }
+  const key = (e) => { if (e.target.tagName === 'INPUT' && e.target.type === 'range' && e.key.startsWith('Arrow')) return; if (e.key === ' ' || e.key === 'k') { e.preventDefault(); toggle() } if (e.key === 'ArrowRight') seek(a.current.currentTime + 10); if (e.key === 'ArrowLeft') seek(a.current.currentTime - 10); if (e.key === 'm') { a.current.muted = !a.current.muted } if (e.key === 'f') full() }
+  const full = () => document.fullscreenElement ? document.exitFullscreen() : box.current?.requestFullscreen?.()
+  const pct = st.d ? (st.t / st.d) * 100 : 0, bpct = st.d ? (st.buf / st.d) * 100 : 0
+  const show = !st.playing || st.hover
+  return (
+    <div ref={box} tabIndex={0} onKeyDown={key} dir="ltr" className="group relative aspect-video w-full overflow-hidden rounded-2xl bg-black text-white shadow-2xl outline-none focus-visible:ring-4 focus-visible:ring-brand" aria-label={L({ ar: 'مشغل التلاوة', en: 'Recitation player' })}>
+      <audio ref={a} src={src} preload="metadata" onPlay={() => up({ playing: true })} onPause={() => up({ playing: false })} onTimeUpdate={(e) => up({ t: e.target.currentTime })} onDurationChange={(e) => up({ d: e.target.duration })} onProgress={(e) => { const b = e.target.buffered; if (b.length) up({ buf: b.end(b.length - 1) }) }} onWaiting={() => up({ wait: true })} onPlaying={() => up({ wait: false })} onCanPlay={() => up({ wait: false })} onError={() => up({ err: true, wait: false })} onEnded={() => { up({ playing: false }); onEnded?.() }} onVolumeChange={(e) => up({ vol: e.target.volume, muted: e.target.muted })} />
+      {/* cover art */}
+      <button type="button" onClick={toggle} className="absolute inset-0 cursor-pointer" aria-label={st.playing ? 'Pause' : 'Play'}>
+        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,#0E5E43_0%,#04261B_60%,#010D09_100%)]" />
+        <svg className="absolute inset-0 size-full opacity-[.07]" aria-hidden="true"><defs><pattern id="pp" width="70" height="70" patternUnits="userSpaceOnUse"><path d="M35 5l9 21 21 9-21 9-9 21-9-21-21-9 21-9z" fill="none" stroke="#E8C468" /></pattern></defs><rect width="100%" height="100%" fill="url(#pp)" /></svg>
+        <img src="./img/3d-mushaf.webp" alt="" className={`absolute left-1/2 top-[14%] w-[22%] -translate-x-1/2 drop-shadow-2xl transition duration-700 ${st.playing ? 'scale-105' : ''}`} />
+        <div className="absolute inset-x-0 bottom-[16%] text-center" dir="rtl"><p className="text-[clamp(1.6rem,5vw,3.2rem)] leading-tight text-gold" style={NF}>{title}</p><p className="mt-1 text-[clamp(.8rem,1.8vw,1.1rem)] text-white/80">{sub}</p></div>
+        {st.playing && <div className="absolute bottom-[8%] left-1/2 flex h-6 -translate-x-1/2 items-end gap-1" aria-hidden="true">{[0, 1, 2, 3, 4, 5, 6].map((i) => <span key={i} className="w-1 rounded bg-gold/80" style={{ height: '100%', animation: `eq 1s ${i * 0.12}s ease-in-out infinite alternate` }} />)}</div>}
+      </button>
+      {/* big center play (YouTube style) */}
+      {(!st.playing || st.wait) && !st.err && <div className="pointer-events-none absolute inset-0 grid place-items-center">{st.wait && st.started ? <div className="size-14 animate-spin rounded-full border-4 border-white/30 border-t-white" /> : <span className="grid h-14 w-20 place-items-center rounded-2xl bg-red-600 shadow-xl transition group-hover:scale-110 md:h-16 md:w-24"><svg width="28" height="28" viewBox="0 0 24 24" fill="white" aria-hidden="true"><path d="M8 5v14l11-7z" /></svg></span>}</div>}
+      {(st.err || disabled) && <div className="absolute inset-0 grid place-items-center bg-black/70 p-6 text-center" dir="rtl"><p className="font-bold">{disabled ? L({ ar: 'التلاوة دي مش متاحة للقارئ ده. اختار قارئ تاني.', en: "This surah isn't available for this reciter. Pick another." }) : L({ ar: 'مش قادرين نشغل الملف دلوقتي. جرب تاني أو اختار قارئ تاني.', en: "Couldn't play the audio. Try again or pick another reciter." })}</p></div>}
+      {/* controls */}
+      <div className={`absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/90 to-transparent px-3 pb-2 pt-10 transition-opacity duration-300 ${show ? 'opacity-100' : 'opacity-0'}`}>
+        <div className="relative h-1.5 cursor-pointer rounded bg-white/25 transition-all hover:h-2.5" onClick={(e) => { const r = e.currentTarget.getBoundingClientRect(); seek(((e.clientX - r.left) / r.width) * st.d) }}>
+          <div className="absolute inset-y-0 left-0 rounded bg-white/40" style={{ width: bpct + '%' }} /><div className="absolute inset-y-0 left-0 rounded bg-red-600" style={{ width: pct + '%' }} /><div className="absolute top-1/2 size-3.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-red-600 shadow" style={{ left: pct + '%' }} />
+          <input type="range" min="0" max={st.d || 0} step="1" value={st.t} onChange={(e) => seek(+e.target.value)} className="absolute inset-0 w-full cursor-pointer opacity-0" aria-label={L({ ar: 'تقديم وتأخير', en: 'Seek' })} />
+        </div>
+        <div className="mt-2 flex items-center gap-1 text-sm">
+          <button type="button" onClick={toggle} className="grid size-10 place-items-center rounded-full hover:bg-white/15" aria-label={st.playing ? 'Pause' : 'Play'}>{st.playing ? <svg width="22" height="22" viewBox="0 0 24 24" fill="white"><path d="M6 5h4v14H6zM14 5h4v14h-4z" /></svg> : <svg width="22" height="22" viewBox="0 0 24 24" fill="white"><path d="M8 5v14l11-7z" /></svg>}</button>
+          <button type="button" onClick={() => seek(st.t - 10)} className="grid size-10 place-items-center rounded-full text-xs font-bold hover:bg-white/15" aria-label="-10s">↺10</button>
+          <button type="button" onClick={() => seek(st.t + 10)} className="grid size-10 place-items-center rounded-full text-xs font-bold hover:bg-white/15" aria-label="+10s">10↻</button>
+          <div className="group/v flex items-center"><button type="button" onClick={() => { a.current.muted = !a.current.muted }} className="grid size-10 place-items-center rounded-full hover:bg-white/15" aria-label="Mute">{st.muted || st.vol === 0 ? '🔇' : '🔊'}</button><input type="range" min="0" max="1" step="0.05" value={st.muted ? 0 : st.vol} onChange={(e) => { a.current.volume = +e.target.value; a.current.muted = false }} className="w-0 accent-white transition-all group-hover/v:w-20 focus:w-20" aria-label={L({ ar: 'الصوت', en: 'Volume' })} /></div>
+          <span className="ms-2 tabular-nums text-white/90">{fmt(st.t)} / {fmt(st.d)}</span>
+          <span className="flex-1" />
+          <select value={st.rate} onChange={(e) => { a.current.playbackRate = +e.target.value; up({ rate: +e.target.value }) }} className="rounded-lg bg-white/10 px-2 py-1.5 text-xs font-bold" aria-label={L({ ar: 'السرعة', en: 'Speed' })}>{[0.75, 1, 1.25, 1.5].map((r) => <option key={r} value={r} className="text-black">{r}x</option>)}</select>
+          <button type="button" onClick={full} className="grid size-10 place-items-center rounded-full hover:bg-white/15" aria-label={L({ ar: 'ملء الشاشة', en: 'Fullscreen' })}><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" /></svg></button>
+        </div>
+      </div>
+    </div>)
+}
+
+export function Listen() {
+  const { L, isAr } = usePrefs(); useQuranFont()
+  const nav = useNavigate()
+  const n = Math.min(114, Math.max(1, +useParams().n || 1))
+  const [list] = useSurahs()
+  const [rid, setRid] = useState(() => { try { return localStorage.getItem('iqra-reciter') || 'afasy' } catch { return 'afasy' } })
+  const [open, setOpen] = useState(false); const [auto, setAuto] = useState(false)
+  const r = RECITERS.find((x) => x.id === rid) || RECITERS[0]
+  const pick = (id) => { setRid(id); setOpen(false); try { localStorage.setItem('iqra-reciter', id) } catch {} }
+  const s = list?.[n - 1]
+  const name = s ? cleanName(s.name) : ''
+  const unavailable = r.only && !r.only.includes(n)
+  const src = `${r.server}${String(n).padStart(3, '0')}.mp3`
+  return (
+    <section className="wrap py-12">
+      <nav className="muted mb-6 text-sm" aria-label="Breadcrumb"><Link to="/quran" className="hover:underline">{L({ ar: 'المصحف', en: 'Quran' })}</Link> / <Link to={`/quran/${n}`} className="hover:underline">{name || n}</Link> / {L({ ar: 'استماع', en: 'Listen' })}</nav>
+      <div className="grid items-start gap-8 lg:grid-cols-[340px_1fr]">
+        <aside className="space-y-4 lg:sticky lg:top-28">
+          <div className="relative">
+            <button type="button" onClick={() => setOpen(!open)} aria-haspopup="listbox" aria-expanded={open} className="field flex items-center gap-3 text-start font-bold"><span>{r.country}</span><span className="flex-1">{L({ ar: r.ar, en: r.en })}</span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" className={`transition ${open ? 'rotate-180' : ''}`}><path d="M6 9l6 6 6-6" /></svg></button>
+            {open && <ul role="listbox" className="absolute inset-x-0 top-full z-30 mt-2 max-h-96 overflow-auto rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-2 shadow-2xl">
+              {[['🇸🇦', { ar: 'قراء من السعودية والخليج', en: 'Saudi Arabia & Gulf' }, (x) => x.country !== '🇪🇬'], ['🇪🇬', { ar: 'قراء من مصر', en: 'Egypt' }, (x) => x.country === '🇪🇬']].map(([f, l, fn]) => <li key={f}><p className="muted px-3 pb-1 pt-3 text-xs font-bold">{f} {L(l)}</p><ul>{RECITERS.filter(fn).map((x) => <li key={x.id} role="option" aria-selected={x.id === rid}><button type="button" onClick={() => pick(x.id)} className={`flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-start text-sm transition hover:bg-brand hover:text-white ${x.id === rid ? 'bg-brand-100 font-bold text-brand dark:bg-[#0A2A1E]' : ''}`}><span className="grid size-8 place-items-center rounded-full text-white" style={{ background: `hsl(${x.hue} 45% 30%)`, ...NF }}>{x.ar.split(' ').slice(-1)[0][0]}</span><span className="flex-1">{L({ ar: x.ar, en: x.en })}</span>{x.only && !x.only.includes(n) && <span className="text-[10px] opacity-70">{L({ ar: 'غير متاح', en: 'n/a' })}</span>}</button></li>)}</ul></li>)}
+            </ul>}
+          </div>
+          <Portrait r={r} L={L} />
+        </aside>
+        <div>
+          <Player src={src} title={name ? `سورة ${name}` : ''} sub={`${r.ar} · ${r.en}`} disabled={unavailable} L={L} onEnded={() => auto && n < 114 && nav(`/quran/${n + 1}/listen`)} />
+          <div className="mt-5 flex flex-wrap items-start gap-4">
+            <div className="flex-1"><h1 className="text-2xl font-black md:text-3xl">{L({ ar: `سورة ${name} · ${r.ar}`, en: `${s?.englishName || ''} · ${r.en}` })}</h1><p className="muted mt-1 text-sm">{s && `${s.revelationType === 'Meccan' ? L({ ar: 'مكية', en: 'Meccan' }) : L({ ar: 'مدنية', en: 'Medinan' })} · ${s.numberOfAyahs} ${L({ ar: 'آية', en: 'ayahs' })} · `}{L({ ar: 'تلاوة كاملة بدون إعلانات', en: 'Full recitation, no ads' })}</p></div>
+            <label className="flex cursor-pointer items-center gap-2 text-sm font-bold"><input type="checkbox" checked={auto} onChange={(e) => setAuto(e.target.checked)} className="size-4 accent-[var(--link)]" />{L({ ar: 'تشغيل السورة التالية تلقائي', en: 'Autoplay next surah' })}</label>
+          </div>
+          <div className="mt-5 flex flex-wrap gap-3"><Link to={`/quran/${n}`} className="btn btn-ghost">📖 {L({ ar: 'اقرأ نص السورة', en: 'Read the surah' })}</Link>{n > 1 && <Link to={`/quran/${n - 1}/listen`} className="btn btn-ghost">{isAr ? '→' : '←'} {L({ ar: 'السابقة', en: 'Previous' })}</Link>}{n < 114 && <Link to={`/quran/${n + 1}/listen`} className="btn btn-ghost">{L({ ar: 'التالية', en: 'Next' })} {isAr ? '←' : '→'}</Link>}</div>
+          {list && <div className="card mt-8 p-5"><label htmlFor="jump" className="text-sm font-bold">{L({ ar: 'اختار سورة تانية', en: 'Jump to another surah' })}</label><select id="jump" className="field mt-2" value={n} onChange={(e) => nav(`/quran/${e.target.value}/listen`)}>{list.map((x) => <option key={x.number} value={x.number}>{x.number}. {cleanName(x.name)} · {x.englishName}</option>)}</select></div>}
+          <p className="muted mt-6 text-xs">{L({ ar: 'التلاوات من mp3quran.net ونص المصحف من alquran.cloud. اختصارات: المسافة تشغيل/إيقاف، الأسهم ±10 ثواني، F ملء الشاشة.', en: 'Audio from mp3quran.net, text from alquran.cloud. Shortcuts: Space play/pause, arrows ±10s, F fullscreen.' })}</p>
+        </div>
+      </div>
+    </section>)
+}

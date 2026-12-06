@@ -4,7 +4,8 @@ import { usePrefs } from '../lib/prefs'
 import { img, teachers, plans, paths } from '../lib/data'
 import { useAdmin, login, logout, isToday, seen, markSeen } from '../lib/admin'
 import { NotifItem, isPayment } from '../components/Notify'
-import { hasDB, saveRequest, listRequests, updateRequest, deleteRequest, visitStats, onRequestsChange, trackRequest } from '../lib/db'
+import { hasDB, saveRequest, listRequests, updateRequest, deleteRequest, visitStats, onRequestsChange, trackRequest, listChanges, decideChange, onTableChange } from '../lib/db'
+import { useStudent } from '../lib/student'
 
 export const STATUSES = ['received', 'paid', 'confirmed', 'scheduled', 'completed', 'cancelled']
 export const S_LABEL = {
@@ -76,6 +77,8 @@ export function Checkout() {
   const [pay, setPay] = useState('card'); const [gw, setGw] = useState(false)
   const [f, setF] = useState({ name: sp.get('name') || '', phone: sp.get('phone') || '', email: sp.get('email') || '' }); const [err, setErr] = useState({})
   const [done, setDone] = useState(null)
+  const me = useStudent()
+  useEffect(() => { if (me) setF((x) => ({ name: x.name || me.name || '', phone: x.phone || me.phone || '', email: x.email || me.email || '' })) }, [me])
   const P = plans.find((p) => p.id === plan); const T = teachers.find((x) => x.id === teacher); const PA = paths.find((p) => p.id === path)
   const disc = applied ? Math.round(P.price * COUPONS[applied]) : 0
   const total = P.price - disc
@@ -96,12 +99,13 @@ export function Checkout() {
       <div className="card p-6"><div className="flex flex-wrap items-center justify-between gap-3"><b className="text-lg">{L({ ar: 'إيصال الدفع', en: 'Payment receipt' })}</b><Badge s="paid" L={L} /></div>
         <dl className="mt-4 grid gap-x-8 gap-y-3 text-sm sm:grid-cols-2">{[[{ ar: 'رقم الحجز', en: 'Booking ref' }, done.ref], [{ ar: 'رقم العملية', en: 'Transaction' }, done.tx], [{ ar: 'الاسم', en: 'Name' }, done.name], [{ ar: 'الموبايل', en: 'Mobile' }, done.phone], [{ ar: 'الباقة', en: 'Plan' }, `${L(P.name)} · ${P.sessions} ${t('sessions')}`], [{ ar: 'المسار', en: 'Path' }, L(PA.title)], [{ ar: 'المعلم', en: 'Teacher' }, L(T.name)], ...(slot ? [[{ ar: 'أول ميعاد', en: 'First session' }, slot]] : []), [{ ar: 'طريقة الدفع', en: 'Method' }, L(METHOD_LABEL[pay])], [{ ar: 'المدفوع', en: 'Paid' }, `${done.total} ${t('egp')}${done.coupon ? ` (${done.coupon})` : ''}`]].map(([l, v], i) => <div key={i} className="flex justify-between gap-3 border-b border-[var(--line)] pb-2"><dt className="muted">{L(l)}</dt><dd className="font-bold">{v}</dd></div>)}</dl>
         <button type="button" className="btn btn-ghost mt-5" onClick={() => print()}>{L({ ar: 'طباعة الإيصال', en: 'Print receipt' })}</button></div>
-      <div className="mt-8 flex flex-wrap gap-3"><Link to="/my-bookings" className="btn btn-cta">{L({ ar: 'تابع حجوزاتي', en: 'Track my bookings' })}</Link><Link to="/" className="btn btn-ghost">{t('home')}</Link></div>
+      <div className="mt-8 flex flex-wrap gap-3"><Link to={me ? '/account' : '/my-bookings'} className="btn btn-cta">{L({ ar: 'تابع حجوزاتي', en: 'Track my bookings' })}</Link><Link to="/" className="btn btn-ghost">{t('home')}</Link></div>
     </Wrap>)
   const field = (id, label, type = 'text') => <div><label htmlFor={id} className="mb-1.5 block text-sm font-bold">{label}</label><input id={id} type={type} className={`field ${err[id] ? 'border-red-600' : ''}`} value={f[id]} onChange={(e) => { setF((s) => ({ ...s, [id]: e.target.value })); setErr((x) => ({ ...x, [id]: undefined })) }} aria-invalid={!!err[id]} />{err[id] && <p className="mt-1 text-sm text-red-600" role="alert">{err[id]}</p>}</div>
   return (
     <Wrap title={L({ ar: 'الدفع وتأكيد الحجز', en: 'Checkout' })} sub={L({ ar: 'راجع بيانات حجزك واختار طريقة الدفع. (وضع اختبار: مفيش فلوس حقيقية بتتحرك)', en: 'Review your booking and choose how to pay. (Test mode: no real money moves)' })}>
-      <div className="grid gap-8 md:grid-cols-[1.3fr_1fr]">
+      {hasDB && me === null && <p className="card mb-6 p-4 text-sm">💡 {L({ ar: 'عندك حساب؟ ', en: 'Have an account? ' })}<Link to="/account" className="font-bold underline">{L({ ar: 'سجّل دخول', en: 'Sign in' })}</Link>{L({ ar: ' عشان الحجز يتحفظ في حسابك وتقدر تطلب إلغاء أو تغيير الميعاد.', en: ' so this booking is saved to your account and you can request changes.' })}</p>}
+            <div className="grid gap-8 md:grid-cols-[1.3fr_1fr]">
         <div className="space-y-6">
           <div><label htmlFor="plan" className="mb-1.5 block text-sm font-bold">{L({ ar: 'الباقة', en: 'Plan' })}</label><select id="plan" className="field" value={plan} onChange={(e) => setPlan(e.target.value)}>{plans.map((p) => <option key={p.id} value={p.id}>{L(p.name)} · {p.sessions} {t('sessions')} · {p.price} {t('egp')}</option>)}</select></div>
           <div className="grid gap-4 sm:grid-cols-2"><div><label htmlFor="path" className="mb-1.5 block text-sm font-bold">{t('paths')}</label><select id="path" className="field" value={path} onChange={(e) => setPath(e.target.value)}>{paths.map((p) => <option key={p.id} value={p.id}>{L(p.title)}</option>)}</select></div>
@@ -169,6 +173,28 @@ function AdminLogin() {
     </Wrap>)
 }
 
+function ChangesPanel() {
+  const { L, isAr } = usePrefs()
+  const [list, setList] = useState([]); const [note, setNote] = useState({}); const [busy, setBusy] = useState('')
+  const load = () => listChanges().then(setList)
+  useEffect(() => { load(); const off = onTableChange('change_requests', load); return off }, [])
+  const pending = list.filter((c) => c.status === 'pending')
+  const act = async (c, ok) => { setBusy(c.id); try { await decideChange(c.id, ok, note[c.id]) } catch (e) { alert(e.message) } setBusy(''); load() }
+  const sl = (s) => s ? s.split('|')[isAr ? 0 : 1] || s : '—'
+  if (!hasDB) return null
+  return <div id="changes" className="card mb-8 p-6">
+    <div className="flex items-center gap-3"><b className="text-lg">{L({ ar: 'طلبات الإلغاء وتغيير الميعاد', en: 'Cancellation & reschedule requests' })}</b>{pending.length > 0 && <span className="rounded-full bg-red-600 px-2.5 py-0.5 text-xs font-bold text-white">{pending.length}</span>}</div>
+    {!pending.length ? <p className="muted mt-3 text-sm">{L({ ar: 'مفيش طلبات مستنية ردك.', en: 'No requests waiting for you.' })}</p> :
+      <ul className="mt-4 divide-y divide-[var(--line)]">{pending.map((c) => <li key={c.id} className="flex flex-wrap items-center gap-3 py-4">
+        <span className={`rounded-full px-2.5 py-1 text-xs font-bold ${c.kind === 'cancel' ? 'bg-red-100 text-red-700' : 'bg-amber-100 text-amber-800'}`}>{c.kind === 'cancel' ? L({ ar: 'إلغاء', en: 'Cancel' }) : L({ ar: 'تغيير ميعاد', en: 'Reschedule' })}</span>
+        <div className="min-w-0 flex-1 text-sm"><b>{c.requests?.name} · {c.requests?.ref}</b><span className="muted block">{c.kind === 'reschedule' ? `${sl(c.requests?.slot)} → ${sl(c.new_slot)}` : `${c.requests?.total ?? 0} ${L({ ar: 'ج', en: 'EGP' })}`}{c.reason && ` · «${c.reason}»`}</span></div>
+        <input aria-label="Note" placeholder={L({ ar: 'ملاحظة للطالب (اختياري)', en: 'Note to student (optional)' })} className="field max-w-[220px] !py-2 text-sm" value={note[c.id] || ''} onChange={(e) => setNote({ ...note, [c.id]: e.target.value })} />
+        <button type="button" disabled={busy === c.id} onClick={() => act(c, true)} className="rounded-lg bg-brand px-4 py-2 text-xs font-bold text-white">{L({ ar: 'موافقة', en: 'Approve' })}</button>
+        <button type="button" disabled={busy === c.id} onClick={() => act(c, false)} className="rounded-lg border border-red-300 px-4 py-2 text-xs font-bold text-red-700">{L({ ar: 'رفض', en: 'Decline' })}</button>
+      </li>)}</ul>}
+  </div>
+}
+
 function Dashboard() {
   const { L, t, isAr } = usePrefs()
   const [sp] = useSearchParams()
@@ -195,6 +221,7 @@ function Dashboard() {
         <Card l={{ ar: 'كل الطلبات', en: 'All requests' }} v={rows.length} />
         <Card l={{ ar: 'الإيراد', en: 'Revenue' }} v={`${revenue} ${t('egp')}`} />
       </div>
+      <ChangesPanel />
       {stats?.top?.length > 0 && <p className="muted mb-6 text-sm">{L({ ar: 'أكتر الصفحات زيارة النهارده: ', en: 'Top pages today: ' })}{stats.top.map(([p, n]) => `${p} (${n})`).join(' · ')}</p>}
       <div className="mb-4 flex flex-wrap gap-3">
         <input aria-label="Search" placeholder={L({ ar: 'ابحث بالاسم أو الرقم أو رقم الطلب', en: 'Search name, phone or ref' })} className="field max-w-xs" value={q} onChange={(e) => setQ(e.target.value)} />
