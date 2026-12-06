@@ -106,7 +106,7 @@ export async function getProfile() {
   const { data: { user } } = await sb.auth.getUser()
   if (!user) return null
   const { data } = await sb.from('profiles').select('*').eq('id', user.id).maybeSingle()
-  return { id: user.id, email: user.email, name: data?.name || user.user_metadata?.name || '', phone: data?.phone || user.user_metadata?.phone || '', avatar: data?.avatar || 'avatar-young-man' }
+  return { id: user.id, email: user.email, name: data?.name || user.user_metadata?.name || '', phone: data?.phone || user.user_metadata?.phone || '', avatar: data?.avatar || user.user_metadata?.avatar || 'avatar-teen-girl-hijab' }
 }
 export async function updateProfile(id, patch) {
   const { error } = await sb.from('profiles').upsert({ id, ...patch }); if (error) throw error

@@ -21,7 +21,7 @@ function Auth() {
   const [sp] = useSearchParams()
   const [mode, setMode] = useState(sp.get('mode') === 'up' ? 'up' : 'in')
   useEffect(() => { if (sp.get('mode')) setMode(sp.get('mode') === 'up' ? 'up' : 'in') }, [sp])
-  const [f, setF] = useState({ name: '', phone: '', email: '', password: '', avatar: AVATARS[0] })
+  const [f, setF] = useState({ name: '', phone: '', email: '', password: '', avatar: 'avatar-teen-girl-hijab', gender: 'f' })
   const [msg, setMsg] = useState(''); const [busy, setBusy] = useState(false)
   const set = (k) => (e) => setF((x) => ({ ...x, [k]: e.target.value }))
   const go = async (e) => {
@@ -42,7 +42,7 @@ function Auth() {
       <p className="muted mt-2">{L({ ar: 'شوف كل حجوزاتك ومدفوعاتك، واطلب إلغاء أو تغيير ميعاد.', en: 'See all your bookings and payments, and request a cancellation or a new time.' })}</p>
       <div className="mt-8 grid grid-cols-2 rounded-2xl bg-[var(--subtle)] p-1">{[['in', { ar: 'تسجيل دخول', en: 'Sign in' }], ['up', { ar: 'حساب جديد', en: 'Create account' }]].map(([k, l]) => <button key={k} type="button" onClick={() => { setMode(k); setMsg('') }} aria-pressed={mode === k} className={`rounded-xl py-2.5 font-bold ${mode === k ? 'bg-[var(--surface)] shadow' : 'muted'}`}>{L(l)}</button>)}</div>
       <form onSubmit={go} className="card mt-4 space-y-4 p-6">
-        {mode === 'up' && <>{inp('name', L({ ar: 'الاسم', en: 'Name' }), 'text', 'name')}{inp('phone', L({ ar: 'الموبايل', en: 'Mobile' }), 'tel', 'tel')}</>}
+        {mode === 'up' && <><fieldset><legend className="mb-2 text-sm font-bold">{L({ ar: 'أنت', en: 'You are' })}</legend><div className="grid grid-cols-2 gap-2">{[['f', 'avatar-teen-girl-hijab', { ar: 'بنت', en: 'Female' }], ['m', 'avatar-young-man', { ar: 'ولد', en: 'Male' }]].map(([g, a, l]) => <button key={g} type="button" aria-pressed={f.gender === g} onClick={() => setF((x) => ({ ...x, gender: g, avatar: a }))} className={`card flex items-center gap-3 p-3 font-bold ${f.gender === g ? 'border-brand ring-2 ring-brand' : ''}`}><img src={img(a)} alt="" width="40" height="40" className="size-10 rounded-full bg-mint" />{L(l)}</button>)}</div></fieldset>{inp('name', L({ ar: 'الاسم', en: 'Name' }), 'text', 'name')}{inp('phone', L({ ar: 'الموبايل', en: 'Mobile' }), 'tel', 'tel')}</>}
         {inp('email', L({ ar: 'الإيميل', en: 'Email' }), 'email', 'email')}
         {inp('password', L({ ar: 'الباسورد', en: 'Password' }), 'password', mode === 'up' ? 'new-password' : 'current-password')}
         {mode === 'up' && <AvatarPicker value={f.avatar} onChange={(a) => setF((x) => ({ ...x, avatar: a }))} L={L} />}

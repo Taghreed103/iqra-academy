@@ -20,7 +20,7 @@ function Logo() {
   return (
     <Link to="/" className="flex items-center gap-3.5 font-bold" aria-label={t('brand')}>
       <img src="./img/3d-mushaf.webp" alt="" width="44" height="44" className="size-11 drop-shadow" />
-      <span className="flex flex-col gap-1.5 leading-none"><span className="block text-[17px] text-white">{t('brand')}</span><span className="block text-[10px] tracking-[.2em] text-gold">{t('brandSub')}</span></span>
+      <span className="flex flex-col gap-2.5 leading-none"><span className="block text-[17px] text-white">{t('brand')}</span><span className="block text-[10px] tracking-[.2em] text-gold">{t('brandSub')}</span></span>
     </Link>
   )
 }
@@ -69,9 +69,9 @@ function AccountMenu({ pill }) {
   const item = 'flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-bold transition hover:bg-brand hover:text-white'
   return (
     <div className="relative" data-acct>
-      <button type="button" onClick={() => setOpen(!open)} aria-haspopup="menu" aria-expanded={open} className={`${pill} !flex items-center gap-1.5 ${me ? 'ps-1 pe-3' : 'px-3'} text-[13px] font-bold`}>
+      <button type="button" onClick={() => setOpen(!open)} aria-haspopup="menu" aria-expanded={open} aria-label={me ? L({ ar: 'قايمة الحساب', en: 'Account menu' }) : undefined} className={`${pill} !flex items-center gap-1.5 ${me ? 'ps-1 pe-3' : 'px-3'} text-[13px] font-bold`}>
         {me ? <img src={img(me.avatar)} alt="" width="32" height="32" className="size-8 rounded-full bg-mint" /> : <UserIco />}
-        <span className="hidden max-w-24 truncate 2xl:inline">{me ? (me.name?.split(' ')[0] || L({ ar: 'حسابي', en: 'Account' })) : L({ ar: 'دخول', en: 'Sign in' })}</span>
+        {!me && <span>{L({ ar: 'دخول', en: 'Sign in' })}</span>}
         <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" className={`transition ${open ? 'rotate-180' : ''}`} aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
       </button>
       <AnimatePresence>{open && <motion.div role="menu" initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} className="absolute end-0 top-12 z-50 w-64 rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-2 text-[var(--ink)] shadow-2xl">
@@ -125,7 +125,7 @@ export function Header() {
             <button onClick={toggleDark} className={`${pill} w-10`} aria-label={dark ? t('light') : t('dark')} aria-pressed={dark}>
               <AnimatePresence mode="wait" initial={false}><motion.span key={dark ? 's' : 'm'} initial={{ rotate: -90, scale: 0.4, opacity: 0 }} animate={{ rotate: 0, scale: 1, opacity: 1 }} exit={{ rotate: 90, scale: 0.4, opacity: 0 }} transition={{ duration: 0.35 }}>{dark ? <Sun size={18} /> : <Moon size={18} />}</motion.span></AnimatePresence>
             </button>
-            <div className="hidden sm:block"><Link to="/book" className="btn btn-cta h-11 whitespace-nowrap [animation:none]">{t('book')}</Link></div>
+            <div className="hidden sm:block sm:ms-3 sm:border-s sm:border-white/20 sm:ps-5"><Link to="/book" className="btn btn-cta h-11 whitespace-nowrap [animation:none]">{t('book')}</Link></div>
             <button className={`${pill} w-10 xl:hidden`} onClick={() => setOpen(true)} aria-label={t('menu')} aria-expanded={open}><Menu /></button>
           </div>
         </div>
