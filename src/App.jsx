@@ -25,6 +25,7 @@ const Q = () => import('./pages/Quran')
 const QuranIndex = lazy(() => Q().then((m) => ({ default: m.QuranIndex })))
 const Surah = lazy(() => Q().then((m) => ({ default: m.Surah })))
 const Listen = lazy(() => Q().then((m) => ({ default: m.Listen })))
+const Favorites = lazy(() => Q().then((m) => ({ default: m.Favorites })))
 const Account = lazy(() => import('./pages/Account').then((m) => ({ default: m.Account })))
 const NotFound = lazy(() => P().then((m) => ({ default: m.NotFound })))
 
@@ -59,6 +60,7 @@ export default function App() {
                 <Route path="/quran" element={<QuranIndex />} />
                 <Route path="/quran/:n" element={<Surah />} />
                 <Route path="/quran/:n/listen" element={<Listen />} />
+                <Route path="/favorites" element={<Favorites />} />
                 <Route path="/contact" element={<Contact />} />
                 <Route path="/notifications" element={<Notifications />} />
                 <Route path="/policies" element={<Policies />} />

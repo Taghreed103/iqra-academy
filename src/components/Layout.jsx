@@ -6,7 +6,9 @@ import { Globe, Moon, Sun, Menu, X, Whats, Bell } from './Icons'
 import { teachers } from '../lib/data'
 import { useAdmin, seen, markSeen, isToday } from '../lib/admin'
 import { listRequests, onRequestsChange, listChanges, onTableChange } from '../lib/db'
-import { useStudent } from '../lib/student'
+import { useStudent, studentChanged } from '../lib/student'
+import { useFavs } from '../lib/favs'
+import { studentSignOut } from '../lib/db'
 import { img } from '../lib/data'
 import { NotifItem, isPayment } from './Notify'
 import { Magnetic } from './motion'
@@ -50,11 +52,42 @@ function AdminBell({ pill }) {
   )
 }
 
-function AccountBtn({ pill }) {
-  const { L } = usePrefs(); const me = useStudent()
-  return <Link to="/account" className={`${pill} w-10 overflow-hidden`} aria-label={L({ ar: 'حسابي', en: 'My account' })} title={me?.name || L({ ar: 'حسابي', en: 'My account' })}>
-    {me ? <img src={img(me.avatar)} alt="" width="40" height="40" className="size-full bg-mint object-cover" /> : <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4" /><path d="M4 21c0-4 4-6 8-6s8 2 8 6" /></svg>}
-  </Link>
+const ico = (d) => <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{d}</svg>
+export const UserIco = () => ico(<><circle cx="12" cy="8" r="4" /><path d="M4 21c0-4 4-6 8-6s8 2 8 6" /></>)
+export const HeartIco = ({ fill }) => <svg width="18" height="18" viewBox="0 0 24 24" fill={fill ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="2" strokeLinejoin="round" aria-hidden="true"><path d="M12 21s-7.5-4.6-9.5-9.2C1 8.3 3.3 5 6.7 5c2 0 3.4 1.1 5.3 3 1.9-1.9 3.3-3 5.3-3C20.7 5 23 8.3 21.5 11.8 19.5 16.4 12 21 12 21z" /></svg>
+
+function FavBtn({ pill }) {
+  const { L } = usePrefs(); const favs = useFavs()
+  return <Link to="/favorites" className={`${pill} relative w-10`} aria-label={L({ ar: `المفضلة (${favs.length})`, en: `Favourites (${favs.length})` })} title={L({ ar: 'المفضلة', en: 'Favourites' })}>
+    <HeartIco fill={favs.length > 0} />{favs.length > 0 && <span className="absolute -top-1 -end-1 grid h-5 min-w-5 place-items-center rounded-full bg-gold px-1 text-[11px] font-black text-deep ring-2 ring-night">{favs.length}</span>}</Link>
+}
+
+function AccountMenu({ pill }) {
+  const { L } = usePrefs(); const me = useStudent(); const [open, setOpen] = useState(false); const loc = useLocation()
+  useEffect(() => setOpen(false), [loc.pathname, loc.search])
+  useEffect(() => { if (!open) return; const f = (e) => !e.target.closest('[data-acct]') && setOpen(false); document.addEventListener('click', f); return () => document.removeEventListener('click', f) }, [open])
+  const item = 'flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-bold transition hover:bg-brand hover:text-white'
+  return (
+    <div className="relative" data-acct>
+      <button type="button" onClick={() => setOpen(!open)} aria-haspopup="menu" aria-expanded={open} className={`${pill} !flex items-center gap-1.5 ${me ? 'ps-1 pe-3' : 'px-3'} text-[13px] font-bold`}>
+        {me ? <img src={img(me.avatar)} alt="" width="32" height="32" className="size-8 rounded-full bg-mint" /> : <UserIco />}
+        <span className="hidden max-w-24 truncate sm:inline">{me ? (me.name?.split(' ')[0] || L({ ar: 'حسابي', en: 'Account' })) : L({ ar: 'دخول', en: 'Sign in' })}</span>
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" className={`transition ${open ? 'rotate-180' : ''}`} aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
+      </button>
+      <AnimatePresence>{open && <motion.div role="menu" initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} className="absolute end-0 top-12 z-50 w-64 rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-2 text-[var(--ink)] shadow-2xl">
+        {me ? <>
+          <div className="mb-1 flex items-center gap-3 border-b border-[var(--line)] p-3"><img src={img(me.avatar)} alt="" width="44" height="44" className="size-11 rounded-full bg-mint" /><div className="min-w-0"><b className="block truncate text-sm">{me.name || '—'}</b><span className="muted block truncate text-xs">{me.email}</span></div></div>
+          <Link role="menuitem" to="/account" className={item}>📅 {L({ ar: 'حجوزاتي', en: 'My bookings' })}</Link>
+          <Link role="menuitem" to="/favorites" className={item}>❤️ {L({ ar: 'المفضلة', en: 'Favourites' })}</Link>
+          <Link role="menuitem" to="/account?tab=settings" className={item}>⚙️ {L({ ar: 'إعدادات الحساب', en: 'Account settings' })}</Link>
+          <button role="menuitem" type="button" onClick={async () => { await studentSignOut(); studentChanged() }} className={`${item} w-full text-red-600 hover:!bg-red-600`}>↩ {L({ ar: 'تسجيل خروج', en: 'Sign out' })}</button>
+        </> : <>
+          <p className="muted px-3 py-2 text-xs">{L({ ar: 'سجّل عشان تتابع حجوزاتك وتحفظ تلاواتك المفضلة', en: 'Sign in to track bookings and save favourite recitations' })}</p>
+          <Link role="menuitem" to="/account?mode=in" className={item}>🔑 {L({ ar: 'تسجيل دخول', en: 'Sign in' })}</Link>
+          <Link role="menuitem" to="/account?mode=up" className={`${item} bg-brand-100 text-brand dark:bg-[#0A2A1E]`}>✨ {L({ ar: 'إنشاء حساب جديد', en: 'Create an account' })}</Link>
+        </>}
+      </motion.div>}</AnimatePresence>
+    </div>)
 }
 
 export function Header() {
@@ -87,7 +120,8 @@ export function Header() {
           <div className="flex items-center gap-2">
             <button onClick={toggleLang} className={`${pill} !flex items-center gap-1.5 px-3 text-[13px] font-bold`} aria-label={t('langLabel')}><Globe size={17} />{t('lang')}</button>
             <AdminBell pill={pill} />
-            <AccountBtn pill={pill} />
+            <FavBtn pill={pill} />
+            <AccountMenu pill={pill} />
             <button onClick={toggleDark} className={`${pill} w-10`} aria-label={dark ? t('light') : t('dark')} aria-pressed={dark}>
               <AnimatePresence mode="wait" initial={false}><motion.span key={dark ? 's' : 'm'} initial={{ rotate: -90, scale: 0.4, opacity: 0 }} animate={{ rotate: 0, scale: 1, opacity: 1 }} exit={{ rotate: 90, scale: 0.4, opacity: 0 }} transition={{ duration: 0.35 }}>{dark ? <Sun size={18} /> : <Moon size={18} />}</motion.span></AnimatePresence>
             </button>

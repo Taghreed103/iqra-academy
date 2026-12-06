@@ -2,7 +2,10 @@
 // Text + surah list come from api.alquran.cloud, audio streams from mp3quran.net (both free, no keys).
 // Nothing heavy is bundled: data is fetched on demand and cached for the session.
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Link, useParams, useNavigate } from 'react-router'
+import { Link, useParams, useNavigate, useSearchParams } from 'react-router'
+import { useFavs, toggleFav } from '../lib/favs'
+import { useStudent } from '../lib/student'
+import { img } from '../lib/data'
 import { usePrefs } from '../lib/prefs'
 
 const API = 'https://api.alquran.cloud/v1'
@@ -111,25 +114,61 @@ export const RECITERS = [
 ]
 const fmt = (t) => !isFinite(t) ? '0:00' : `${Math.floor(t / 3600) ? Math.floor(t / 3600) + ':' : ''}${String(Math.floor(t / 60) % 60).padStart(Math.floor(t / 3600) ? 2 : 1, '0')}:${String(Math.floor(t % 60)).padStart(2, '0')}`
 
-// Reciter portrait: an illustrated card (no third-party photos). To use real photos you own the rights to,
-// put them in public/img/reciters/<id>.webp — the card shows the photo automatically when the file exists.
-function Portrait({ r, L }) {
+// Reciter card (inspired by the "Ansit" TV design): arched mihrab frame, teal arabesque, gold ring.
+// No third-party photos are bundled. To show real photos you have the rights to, add
+// public/img/reciters/<id>.webp — the circle shows the photo automatically when the file exists.
+function Portrait({ r, L, surah, fav, onFav }) {
   const [photo, setPhoto] = useState(true)
   useEffect(() => setPhoto(true), [r.id])
   const initials = r.ar.split(' ').filter((w) => !['محمد', 'عبد'].includes(w)).slice(-1)[0]
   return (
-    <div className="relative aspect-[3/4] overflow-hidden rounded-3xl text-white shadow-xl" style={{ background: `linear-gradient(160deg, hsl(${r.hue} 45% 22%), hsl(${(r.hue + 40) % 360} 55% 10%))` }}>
-      {photo && <img src={`./img/reciters/${r.id}.webp`} alt={L({ ar: r.ar, en: r.en })} className="absolute inset-0 size-full object-cover" onError={() => setPhoto(false)} />}
-      {!photo && <>
-        <svg className="absolute inset-0 size-full opacity-15" aria-hidden="true"><defs><pattern id={'p' + r.id} width="56" height="56" patternUnits="userSpaceOnUse"><path d="M28 4l7 17 17 7-17 7-7 17-7-17-17-7 17-7z" fill="none" stroke="#E8C468" strokeWidth="1" /></pattern></defs><rect width="100%" height="100%" fill={`url(#p${r.id})`} /></svg>
-        <div className="absolute inset-x-0 top-[18%] grid place-items-center"><div className="grid size-40 place-items-center rounded-full border-4 border-gold/70 bg-black/20 text-6xl backdrop-blur-sm md:size-48 md:text-7xl" style={NF}>{initials}</div></div>
-      </>}
-      <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/85 via-black/40 to-transparent p-6 pt-20">
-        <span className="rounded-full bg-white/15 px-3 py-1 text-xs font-bold">{r.country} {L({ ar: r.cAr, en: r.cEn })}</span>
-        <h2 className="mt-3 text-3xl leading-tight" style={NF}>{r.ar}</h2>
-        <p className="text-sm text-white/75">{r.en} · {L({ ar: 'حفص عن عاصم · مرتل', en: "Hafs 'an 'Asim · Murattal" })}</p>
+    <div className="relative overflow-hidden rounded-[2rem] bg-[#0B1512] p-5 text-white shadow-xl">
+      <div className="absolute -top-10 -end-10 size-48 rounded-full bg-gold/20 blur-3xl" aria-hidden="true" />
+      <div className="relative mx-auto aspect-[3/4] max-w-[300px] overflow-hidden rounded-t-full border-2 border-gold/70 p-[6px] shadow-[0_0_40px_-10px_#E8C468]">
+        <div className="relative size-full overflow-hidden rounded-t-full" style={{ background: `radial-gradient(ellipse at 50% 30%, hsl(${(r.hue + 150) % 360} 35% 34%), #0D3B36 55%, #071A17)` }}>
+          <svg className="absolute inset-0 size-full opacity-25" aria-hidden="true"><defs><pattern id={'ar' + r.id} width="60" height="60" patternUnits="userSpaceOnUse"><path d="M30 0c8 10 8 20 0 30-8-10-8-20 0-30zM30 30c8 10 8 20 0 30-8-10-8-20 0-30zM0 30c10-8 20-8 30 0-10 8-20 8-30 0zM30 30c10-8 20-8 30 0-10 8-20 8-30 0z" fill="none" stroke="#7FD1C0" strokeWidth=".8" /></pattern></defs><rect width="100%" height="100%" fill={`url(#ar${r.id})`} /></svg>
+          <div className="absolute inset-x-0 top-[16%] grid place-items-center">
+            <div className="grid size-40 place-items-center overflow-hidden rounded-full border-4 border-gold bg-[#0D3B36] shadow-[0_0_0_6px_rgba(232,196,104,.15)]" style={{ backgroundImage: 'radial-gradient(circle, #1F6F63 0%, #0D3B36 70%)' }}>
+              {photo ? <img src={`./img/reciters/${r.id}.webp`} alt={L({ ar: r.ar, en: r.en })} className="size-full object-cover" onError={() => setPhoto(false)} /> : <span className="text-5xl text-gold" style={NF}>{initials}</span>}
+            </div>
+          </div>
+          <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 to-transparent p-5 pt-16 text-center">
+            <span className="text-xs font-bold text-gold">{L({ ar: 'القارئ', en: 'Reciter' })}</span>
+            <h2 className="mt-1 text-2xl leading-tight" style={NF}>{r.ar}</h2>
+            <p className="text-xs text-white/70">{r.en}</p>
+          </div>
+        </div>
       </div>
+      <div className="relative mt-4 flex flex-wrap items-center justify-center gap-2 text-xs">
+        <span className="rounded-full bg-white/10 px-3 py-1.5 font-bold">{L({ ar: r.cAr, en: r.cEn })}</span>
+        <span className="rounded-full bg-white/10 px-3 py-1.5 font-bold">{L({ ar: 'حفص عن عاصم · مرتل', en: "Hafs · Murattal" })}</span>
+        <button type="button" onClick={onFav} aria-pressed={fav} className={`rounded-full px-3 py-1.5 font-bold transition ${fav ? 'bg-gold text-[#0B1512]' : 'bg-white/10 hover:bg-white/20'}`}>{fav ? '❤️' : '🤍'} {fav ? L({ ar: 'في المفضلة', en: 'Saved' }) : L({ ar: 'أضف للمفضلة', en: 'Save' })}</button>
+      </div>
+      {surah && <p className="relative mt-3 text-center text-2xl text-gold" style={NF}>سورة {surah}</p>}
     </div>)
+}
+
+// Side rail (like the reference TV app): quick actions around the player
+function Rail({ items }) {
+  return <nav aria-label="Quick actions" className="flex gap-1 overflow-x-auto rounded-3xl bg-[#0B1512] p-2 text-white/80 shadow-xl lg:sticky lg:top-28 lg:flex-col">
+    <img src="./img/3d-mushaf.webp" alt="" width="40" height="40" className="mx-auto hidden size-10 lg:mb-2 lg:block" />
+    {items.map(({ k, label, icon, to, onClick, active, href }) => {
+      const cls = `group relative grid size-11 shrink-0 place-items-center rounded-2xl transition hover:bg-white/10 hover:text-gold ${active ? 'bg-gold/15 text-gold' : ''}`
+      const tip = <span className="pointer-events-none absolute start-full top-1/2 z-20 ms-2 hidden -translate-y-1/2 whitespace-nowrap rounded-lg bg-black px-2.5 py-1 text-xs font-bold text-white opacity-0 transition group-hover:opacity-100 lg:block">{label}</span>
+      return href ? <a key={k} href={href} target="_blank" rel="noopener noreferrer" className={cls} aria-label={label}>{icon}{tip}</a>
+        : to ? <Link key={k} to={to} className={cls} aria-label={label}>{icon}{tip}</Link>
+        : <button key={k} type="button" onClick={onClick} className={cls} aria-label={label} aria-pressed={active}>{icon}{tip}</button>
+    })}
+  </nav>
+}
+const I = (d, fill) => <svg width="20" height="20" viewBox="0 0 24 24" fill={fill ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{d}</svg>
+const ICONS = {
+  home: I(<><path d="M3 11l9-8 9 8" /><path d="M5 10v10h14V10" /></>), search: I(<><circle cx="11" cy="11" r="7" /><path d="M21 21l-4-4" /></>),
+  book: I(<><path d="M4 5a2 2 0 012-2h13v16H6a2 2 0 00-2 2z" /><path d="M8 7h7" /></>), mic: I(<><rect x="9" y="3" width="6" height="11" rx="3" /><path d="M5 11a7 7 0 0014 0M12 18v3" /></>),
+  heart: (f) => I(<path d="M12 21s-7.5-4.6-9.5-9.2C1 8.3 3.3 5 6.7 5c2 0 3.4 1.1 5.3 3 1.9-1.9 3.3-3 5.3-3C20.7 5 23 8.3 21.5 11.8 19.5 16.4 12 21 12 21z" />, f),
+  list: I(<><path d="M8 6h13M8 12h13M8 18h13" /><circle cx="3.5" cy="6" r="1" /><circle cx="3.5" cy="12" r="1" /><circle cx="3.5" cy="18" r="1" /></>),
+  down: I(<><path d="M12 3v12M6 11l6 6 6-6" /><path d="M4 21h16" /></>), gear: I(<><circle cx="12" cy="12" r="3" /><path d="M19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z" /></>),
+  user: I(<><circle cx="12" cy="8" r="4" /><path d="M4 21c0-4 4-6 8-6s8 2 8 6" /></>),
 }
 
 function Player({ src, title, sub, onEnded, L, disabled }) {
@@ -183,7 +222,9 @@ export function Listen() {
   const nav = useNavigate()
   const n = Math.min(114, Math.max(1, +useParams().n || 1))
   const [list] = useSurahs()
-  const [rid, setRid] = useState(() => { try { return localStorage.getItem('iqra-reciter') || 'afasy' } catch { return 'afasy' } })
+  const [sp] = useSearchParams()
+  const [rid, setRid] = useState(() => { try { return sp.get('r') || localStorage.getItem('iqra-reciter') || 'afasy' } catch { return 'afasy' } })
+  const favs = useFavs(); const me = useStudent()
   const [open, setOpen] = useState(false); const [auto, setAuto] = useState(false)
   const r = RECITERS.find((x) => x.id === rid) || RECITERS[0]
   const pick = (id) => { setRid(id); setOpen(false); try { localStorage.setItem('iqra-reciter', id) } catch {} }
@@ -191,10 +232,24 @@ export function Listen() {
   const name = s ? cleanName(s.name) : ''
   const unavailable = r.only && !r.only.includes(n)
   const src = `${r.server}${String(n).padStart(3, '0')}.mp3`
+  const fav = favs.some((f) => f.surah === n && f.reciter === r.id)
+  const onFav = () => toggleFav(n, r.id)
+  const rail = [
+    { k: 'home', label: L({ ar: 'الرئيسية', en: 'Home' }), icon: ICONS.home, to: '/' },
+    { k: 'search', label: L({ ar: 'كل السور', en: 'All surahs' }), icon: ICONS.search, to: '/quran' },
+    { k: 'book', label: L({ ar: 'اقرأ السورة', en: 'Read surah' }), icon: ICONS.book, to: `/quran/${n}` },
+    { k: 'mic', label: L({ ar: 'اختار القارئ', en: 'Choose reciter' }), icon: ICONS.mic, onClick: () => { setOpen(true); scrollTo({ top: 0, behavior: 'smooth' }) }, active: open },
+    { k: 'heart', label: fav ? L({ ar: 'شيلها من المفضلة', en: 'Remove favourite' }) : L({ ar: 'أضف للمفضلة', en: 'Add to favourites' }), icon: ICONS.heart(fav), onClick: onFav, active: fav },
+    { k: 'list', label: L({ ar: 'المفضلة', en: 'Favourites' }), icon: ICONS.list, to: '/favorites' },
+    { k: 'down', label: L({ ar: 'تحميل التلاوة', en: 'Download' }), icon: ICONS.down, href: src },
+    { k: 'gear', label: L({ ar: 'الإعدادات', en: 'Settings' }), icon: ICONS.gear, to: me ? '/account?tab=settings' : '/account?mode=in' },
+    { k: 'user', label: me ? L({ ar: 'حسابي', en: 'My account' }) : L({ ar: 'تسجيل دخول', en: 'Sign in' }), icon: me ? <img src={img(me.avatar)} alt="" className="size-7 rounded-full bg-mint" /> : ICONS.user, to: me ? '/account' : '/account?mode=in' },
+  ]
   return (
     <section className="wrap py-12">
       <nav className="muted mb-6 text-sm" aria-label="Breadcrumb"><Link to="/quran" className="hover:underline">{L({ ar: 'المصحف', en: 'Quran' })}</Link> / <Link to={`/quran/${n}`} className="hover:underline">{name || n}</Link> / {L({ ar: 'استماع', en: 'Listen' })}</nav>
-      <div className="grid items-start gap-8 lg:grid-cols-[340px_1fr]">
+      <div className="grid items-start gap-6 lg:grid-cols-[60px_340px_1fr]">
+        <Rail items={rail} />
         <aside className="space-y-4 lg:sticky lg:top-28">
           <div className="relative">
             <button type="button" onClick={() => setOpen(!open)} aria-haspopup="listbox" aria-expanded={open} className="field flex items-center gap-3 text-start font-bold"><span>{r.country}</span><span className="flex-1">{L({ ar: r.ar, en: r.en })}</span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" className={`transition ${open ? 'rotate-180' : ''}`}><path d="M6 9l6 6 6-6" /></svg></button>
@@ -202,7 +257,7 @@ export function Listen() {
               {[['🇸🇦', { ar: 'قراء من السعودية والخليج', en: 'Saudi Arabia & Gulf' }, (x) => x.country !== '🇪🇬'], ['🇪🇬', { ar: 'قراء من مصر', en: 'Egypt' }, (x) => x.country === '🇪🇬']].map(([f, l, fn]) => <li key={f}><p className="muted px-3 pb-1 pt-3 text-xs font-bold">{f} {L(l)}</p><ul>{RECITERS.filter(fn).map((x) => <li key={x.id} role="option" aria-selected={x.id === rid}><button type="button" onClick={() => pick(x.id)} className={`flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-start text-sm transition hover:bg-brand hover:text-white ${x.id === rid ? 'bg-brand-100 font-bold text-brand dark:bg-[#0A2A1E]' : ''}`}><span className="grid size-8 place-items-center rounded-full text-white" style={{ background: `hsl(${x.hue} 45% 30%)`, ...NF }}>{x.ar.split(' ').slice(-1)[0][0]}</span><span className="flex-1">{L({ ar: x.ar, en: x.en })}</span>{x.only && !x.only.includes(n) && <span className="text-[10px] opacity-70">{L({ ar: 'غير متاح', en: 'n/a' })}</span>}</button></li>)}</ul></li>)}
             </ul>}
           </div>
-          <Portrait r={r} L={L} />
+          <Portrait r={r} L={L} surah={name} fav={fav} onFav={onFav} />
         </aside>
         <div>
           <Player src={src} title={name ? `سورة ${name}` : ''} sub={`${r.ar} · ${r.en}`} disabled={unavailable} L={L} onEnded={() => auto && n < 114 && nav(`/quran/${n + 1}/listen`)} />
@@ -215,5 +270,28 @@ export function Listen() {
           <p className="muted mt-6 text-xs">{L({ ar: 'التلاوات من mp3quran.net ونص المصحف من alquran.cloud. اختصارات: المسافة تشغيل/إيقاف، الأسهم ±10 ثواني، F ملء الشاشة.', en: 'Audio from mp3quran.net, text from alquran.cloud. Shortcuts: Space play/pause, arrows ±10s, F fullscreen.' })}</p>
         </div>
       </div>
+    </section>)
+}
+
+/* ---------------- Favourites ---------------- */
+export function Favorites() {
+  const { L, isAr } = usePrefs(); useQuranFont()
+  const favs = useFavs(); const [list] = useSurahs(); const me = useStudent()
+  return (
+    <section className="wrap py-16">
+      <span className="text-sm font-bold text-[var(--link)]">❤️ {L({ ar: 'المفضلة', en: 'Favourites' })}</span>
+      <h1 className="mt-2 text-4xl font-black">{L({ ar: 'الأقرب إلى قلبي', en: 'Closest to my heart' })}</h1>
+      <p className="muted mt-2">{me ? L({ ar: 'تلاواتك المفضلة محفوظة في حسابك وتظهر على أي جهاز.', en: 'Your favourites are saved to your account on every device.' }) : <>{L({ ar: 'المفضلة محفوظة على الجهاز ده بس. ', en: 'Saved on this device only. ' })}<Link to="/account?mode=in" className="font-bold underline">{L({ ar: 'سجّل دخول', en: 'Sign in' })}</Link>{L({ ar: ' عشان تحفظها في حسابك.', en: ' to keep them in your account.' })}</>}</p>
+      {!favs.length ? <div className="card mt-10 p-12 text-center"><p className="text-5xl">🤍</p><p className="muted mt-4">{L({ ar: 'لسه ما ضفتش تلاوات. دوس على القلب في صفحة الاستماع.', en: 'No favourites yet. Tap the heart on any listening page.' })}</p><Link to="/quran" className="btn btn-cta mt-6">{L({ ar: 'تصفح السور', en: 'Browse surahs' })}</Link></div> :
+        <ul className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">{favs.map((f) => { const r = RECITERS.find((x) => x.id === f.reciter) || RECITERS[0]; const s = list?.[f.surah - 1]; return (
+          <li key={f.surah + f.reciter} className="group overflow-hidden rounded-3xl bg-[#0B1512] text-white shadow-lg transition hover:-translate-y-1">
+            <div className="relative p-6" style={{ background: `radial-gradient(ellipse at 80% 0%, hsl(${(r.hue + 150) % 360} 35% 28%), transparent 60%)` }}>
+              <div className="flex items-start gap-4"><span className="grid size-14 shrink-0 place-items-center rounded-full border-2 border-gold bg-[#0D3B36] text-xl text-gold" style={NF}>{r.ar.split(' ').slice(-1)[0]}</span>
+                <div className="min-w-0 flex-1"><p className="text-3xl leading-tight text-gold" style={NF}>{s ? `سورة ${cleanName(s.name)}` : `#${f.surah}`}</p><p className="mt-1 text-sm font-bold">{L({ ar: r.ar, en: r.en })}</p></div>
+                <button type="button" onClick={() => toggleFav(f.surah, f.reciter)} className="text-xl" aria-label={L({ ar: 'شيل من المفضلة', en: 'Remove' })} title={L({ ar: 'شيل من المفضلة', en: 'Remove' })}>❤️</button></div>
+              <p className="mt-4 text-xs text-white/60">{s && `${s.englishName} · ${s.numberOfAyahs} ${L({ ar: 'آية', en: 'ayahs' })} · `}{L({ ar: 'اتحفظت ', en: 'Saved ' })}{new Date(f.created_at).toLocaleDateString(isAr ? 'ar-EG' : 'en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}</p>
+              <div className="mt-5 flex gap-2"><Link to={`/quran/${f.surah}/listen?r=${f.reciter}`} className="btn btn-cta flex-1">▶ {L({ ar: 'استمع', en: 'Listen' })}</Link><Link to={`/quran/${f.surah}`} className="btn border border-white/20 text-white hover:bg-white/10">📖</Link></div>
+            </div>
+          </li>) })}</ul>}
     </section>)
 }
