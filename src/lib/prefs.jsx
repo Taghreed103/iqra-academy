@@ -1,7 +1,7 @@
 import { createContext, useContext, useEffect, useState, useCallback } from 'react'
 
 const T = {
-  home: ['الرئيسية', 'Home'], quran: ['المصحف', 'Quran'], account: ['حسابي', 'My account'], teachers: ['المعلمين', 'Teachers'], paths: ['المسارات', 'Paths'], pricing: ['الأسعار', 'Pricing'],
+  home: ['الرئيسية', 'Home'], quran: ['المصحف', 'Quran'], account: ['حسابي', 'My account'], favs: ['المفضلة', 'Favourites'], teachers: ['المعلمين', 'Teachers'], paths: ['المسارات', 'Paths'], pricing: ['الأسعار', 'Pricing'],
   about: ['عن الأكاديمية', 'About'], faq: ['الأسئلة الشائعة', 'FAQ'], book: ['احجز حصة مجانية', 'Book a free session'],
   brand: ['أكاديمية اقرأ', 'Iqra Academy'], brandSub: ['IQRA ACADEMY', 'ONLINE QURAN ACADEMY'],
   skip: ['تخطّى للمحتوى', 'Skip to content'], menu: ['القائمة', 'Menu'], close: ['إغلاق', 'Close'],

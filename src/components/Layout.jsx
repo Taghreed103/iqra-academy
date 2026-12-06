@@ -71,7 +71,7 @@ function AccountMenu({ pill }) {
     <div className="relative" data-acct>
       <button type="button" onClick={() => setOpen(!open)} aria-haspopup="menu" aria-expanded={open} className={`${pill} !flex items-center gap-1.5 ${me ? 'ps-1 pe-3' : 'px-3'} text-[13px] font-bold`}>
         {me ? <img src={img(me.avatar)} alt="" width="32" height="32" className="size-8 rounded-full bg-mint" /> : <UserIco />}
-        <span className="hidden max-w-24 truncate sm:inline">{me ? (me.name?.split(' ')[0] || L({ ar: 'حسابي', en: 'Account' })) : L({ ar: 'دخول', en: 'Sign in' })}</span>
+        <span className="hidden max-w-24 truncate 2xl:inline">{me ? (me.name?.split(' ')[0] || L({ ar: 'حسابي', en: 'Account' })) : L({ ar: 'دخول', en: 'Sign in' })}</span>
         <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" className={`transition ${open ? 'rotate-180' : ''}`} aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
       </button>
       <AnimatePresence>{open && <motion.div role="menu" initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} className="absolute end-0 top-12 z-50 w-64 rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-2 text-[var(--ink)] shadow-2xl">
@@ -106,12 +106,12 @@ export function Header() {
       <div className="bg-[var(--surface)] text-xs muted border-b border-[var(--line)]"><div className="wrap flex justify-between py-2"><span>{t('topbar')}</span><span aria-hidden="true">★★★★★ 4.9</span></div></div>
       <header className={`sticky top-0 z-50 bg-deep transition-shadow ${scrolled ? 'shadow-[0_12px_30px_-12px_rgba(0,0,0,.5)]' : ''}`}>
         <motion.div style={{ scaleX: progress }} className="absolute bottom-0 inset-x-0 h-[3px] origin-[var(--o)] bg-gradient-to-r from-brand-300 to-gold [--o:left] rtl:[--o:right]" aria-hidden="true" />
-        <div className="wrap flex h-20 items-center justify-between gap-6">
+        <div className="wrap flex h-20 items-center justify-between gap-4">
           <Logo />
-          <nav aria-label="Main" className="hidden lg:block">
+          <nav aria-label="Main" className="hidden xl:block">
             <ul className="flex items-center gap-1">
               {links.map(([to, k]) => (
-                <li key={to}><NavLink to={to} end className={({ isActive }) => `relative rounded-lg px-3.5 py-2 text-[15px] font-semibold transition ${isActive ? 'text-gold' : 'text-white/90 hover:text-white'}`}>
+                <li key={to}><NavLink to={to} end className={({ isActive }) => `relative whitespace-nowrap rounded-lg px-2.5 py-2 text-[14px] font-semibold transition ${isActive ? 'text-gold' : 'text-white/90 hover:text-white'}`}>
                   {({ isActive }) => <>{t(k)}{isActive && <motion.span layoutId="nav" className="absolute inset-x-3 -bottom-1 h-0.5 rounded bg-gold" />}</>}
                 </NavLink></li>
               ))}
@@ -125,14 +125,14 @@ export function Header() {
             <button onClick={toggleDark} className={`${pill} w-10`} aria-label={dark ? t('light') : t('dark')} aria-pressed={dark}>
               <AnimatePresence mode="wait" initial={false}><motion.span key={dark ? 's' : 'm'} initial={{ rotate: -90, scale: 0.4, opacity: 0 }} animate={{ rotate: 0, scale: 1, opacity: 1 }} exit={{ rotate: 90, scale: 0.4, opacity: 0 }} transition={{ duration: 0.35 }}>{dark ? <Sun size={18} /> : <Moon size={18} />}</motion.span></AnimatePresence>
             </button>
-            <div className="hidden sm:block"><Link to="/book" className="btn btn-cta h-11 [animation:none]">{t('book')}</Link></div>
-            <button className={`${pill} w-10 lg:hidden`} onClick={() => setOpen(true)} aria-label={t('menu')} aria-expanded={open}><Menu /></button>
+            <div className="hidden sm:block"><Link to="/book" className="btn btn-cta h-11 whitespace-nowrap [animation:none]">{t('book')}</Link></div>
+            <button className={`${pill} w-10 xl:hidden`} onClick={() => setOpen(true)} aria-label={t('menu')} aria-expanded={open}><Menu /></button>
           </div>
         </div>
       </header>
       <AnimatePresence>
         {open && (
-          <motion.div className="fixed inset-0 z-[60] bg-deep/97 backdrop-blur lg:hidden" role="dialog" aria-modal="true" aria-label={t('menu')} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+          <motion.div className="fixed inset-0 z-[60] overflow-auto bg-deep/97 backdrop-blur xl:hidden" role="dialog" aria-modal="true" aria-label={t('menu')} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
             <div className="wrap flex h-20 items-center justify-between"><Logo /><button className={`${pill} w-10`} onClick={() => setOpen(false)} aria-label={t('close')} autoFocus><X /></button></div>
             <ul className="wrap mt-6 space-y-2">
               {links.map(([to, k], i) => (
@@ -140,6 +140,8 @@ export function Header() {
                   <NavLink to={to} end className="block rounded-2xl px-4 py-4 text-2xl font-bold text-white hover:bg-white/10">{t(k)}</NavLink>
                 </motion.li>
               ))}
+              <li><NavLink to="/favorites" className="block rounded-2xl px-4 py-4 text-2xl font-bold text-white hover:bg-white/10">❤️ {t('favs')}</NavLink></li>
+              <li><NavLink to="/account" className="block rounded-2xl px-4 py-4 text-2xl font-bold text-white hover:bg-white/10">👤 {t('account')}</NavLink></li>
               <li className="pt-4"><Link to="/book" className="btn btn-cta w-full">{t('book')}</Link></li>
             </ul>
           </motion.div>
