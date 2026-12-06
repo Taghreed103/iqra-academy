@@ -125,7 +125,7 @@ export function Header() {
             <button onClick={toggleDark} className={`${pill} w-10`} aria-label={dark ? t('light') : t('dark')} aria-pressed={dark}>
               <AnimatePresence mode="wait" initial={false}><motion.span key={dark ? 's' : 'm'} initial={{ rotate: -90, scale: 0.4, opacity: 0 }} animate={{ rotate: 0, scale: 1, opacity: 1 }} exit={{ rotate: 90, scale: 0.4, opacity: 0 }} transition={{ duration: 0.35 }}>{dark ? <Sun size={18} /> : <Moon size={18} />}</motion.span></AnimatePresence>
             </button>
-            <div className="hidden sm:block sm:ms-3 sm:border-s sm:border-white/20 sm:ps-5"><Link to="/book" className="btn btn-cta h-11 whitespace-nowrap [animation:none]">{t('book')}</Link></div>
+            <div className="hidden sm:block sm:ms-8 sm:border-s sm:border-white/20 sm:ps-8"><Link to="/book" className="btn btn-cta h-11 whitespace-nowrap [animation:none]">{t('book')}</Link></div>
             <button className={`${pill} w-10 xl:hidden`} onClick={() => setOpen(true)} aria-label={t('menu')} aria-expanded={open}><Menu /></button>
           </div>
         </div>
