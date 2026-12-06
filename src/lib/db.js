@@ -76,7 +76,7 @@ export async function visitStats() {
 }
 export function onRequestsChange(cb) {
   if (!sb) return () => {}
-  const ch = sb.channel('requests-live').on('postgres_changes', { event: '*', schema: 'public', table: 'requests' }, cb).subscribe()
+  const ch = sb.channel('requests-live-' + uid()).on('postgres_changes', { event: '*', schema: 'public', table: 'requests' }, cb).subscribe()
   return () => sb.removeChannel(ch)
 }
 
