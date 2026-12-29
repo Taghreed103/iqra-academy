@@ -26,6 +26,8 @@ function useQuranFont() {
 const QF = { fontFamily: "'Amiri Quran', 'Amiri', serif" }
 const NF = { fontFamily: "'Amiri', serif" }
 const arNum = (n) => String(n).replace(/\d/g, (d) => '٠١٢٣٤٥٦٧٨٩'[d])
+// Arabic plural after a number: 3-10 (also 103-110, 203-210) take "آيات", everything else "آية".
+const ayahWord = (n) => (n % 100 >= 3 && n % 100 <= 10 ? 'آيات' : 'آية')
 const cleanName = (s) => s.replace(/^سُورَةُ\s*/, '')
 function useSurahs() {
   const [s, setS] = useState(null); const [err, setErr] = useState(false)
@@ -55,7 +57,7 @@ export function QuranIndex() {
           <li key={s.number}><Link to={`/quran/${s.number}`} className="group card flex items-center gap-4 p-4 transition duration-200 hover:-translate-y-0.5 hover:border-brand hover:bg-brand hover:text-white hover:shadow-lg focus-visible:bg-brand focus-visible:text-white">
             <span className="relative grid size-12 shrink-0 place-items-center font-black text-[var(--link)] group-hover:text-white"><svg viewBox="0 0 48 48" className="absolute inset-0 size-full" aria-hidden="true"><path d="M24 2l6.4 6.6 9.2.1.1 9.2L46 24l-6.3 6.1-.1 9.5-9.2.1L24 46l-6.4-6.3-9.2-.1-.1-9.5L2 24l6.3-6.1.1-9.2 9.2-.1z" fill="none" stroke="currentColor" strokeWidth="1.6" /></svg><span className="relative text-sm">{isAr ? arNum(s.number) : s.number}</span></span>
             <span className="min-w-0 flex-1"><b className="block truncate text-sm">{s.englishName}</b><span className="muted block truncate text-xs group-hover:text-white/80">{s.englishNameTranslation}</span></span>
-            <span className="text-end"><b className="block text-xl leading-tight" style={NF}>{cleanName(s.name)}</b><span className="muted text-[11px] group-hover:text-white/80">{s.revelationType === 'Meccan' ? L({ ar: 'مكية', en: 'Meccan' }) : L({ ar: 'مدنية', en: 'Medinan' })} · {s.numberOfAyahs} {L({ ar: 'آية', en: 'ayahs' })}</span></span>
+            <span className="text-end"><b className="block text-xl leading-tight" style={NF}>{cleanName(s.name)}</b><span className="muted text-[11px] group-hover:text-white/80">{s.revelationType === 'Meccan' ? L({ ar: 'مكية', en: 'Meccan' }) : L({ ar: 'مدنية', en: 'Medinan' })} · {s.numberOfAyahs} {L({ ar: ayahWord(s.numberOfAyahs), en: 'ayahs' })}</span></span>
           </Link></li>))}</ol>}
       {list && !shown.length && <p className="muted card mt-8 p-8 text-center">{L({ ar: 'مفيش سورة بالاسم ده', en: 'No surah matches' })}</p>}
     </section>)
@@ -80,12 +82,12 @@ export function Surah() {
         <p className="relative text-sm font-bold text-gold">{L({ ar: `السورة رقم ${arNum(n)}`, en: `Surah ${n}` })}</p>
         <h1 className="relative mt-2 text-5xl md:text-6xl" style={NF}>{d.name}</h1>
         <p className="relative mt-2 text-white/80">{d.englishName} · {d.englishNameTranslation}</p>
-        <div className="relative mt-6 flex flex-wrap justify-center gap-3 text-sm">{[[meccan ? { ar: 'مكية', en: 'Meccan' } : { ar: 'مدنية', en: 'Medinan' }, meccan ? '🕋' : '🕌'], [{ ar: `${d.numberOfAyahs} آية`, en: `${d.numberOfAyahs} ayahs` }, '📖'], [{ ar: `الجزء ${d.ayahs[0].juz}`, en: `Juz ${d.ayahs[0].juz}` }, '📚'], [{ ar: `الصفحة ${d.ayahs[0].page}`, en: `Page ${d.ayahs[0].page}` }, '📄']].map(([l, ic], i) => <span key={i} className="rounded-full bg-white/10 px-4 py-1.5 font-bold">{ic} {L(l)}</span>)}</div>
+        <div className="relative mt-6 flex flex-wrap justify-center gap-3 text-sm">{[[meccan ? { ar: 'مكية', en: 'Meccan' } : { ar: 'مدنية', en: 'Medinan' }, meccan ? '🕋' : '🕌'], [{ ar: `${d.numberOfAyahs} ${ayahWord(d.numberOfAyahs)}`, en: `${d.numberOfAyahs} ayahs` }, '📖'], [{ ar: `الجزء ${d.ayahs[0].juz}`, en: `Juz ${d.ayahs[0].juz}` }, '📚'], [{ ar: `الصفحة ${d.ayahs[0].page}`, en: `Page ${d.ayahs[0].page}` }, '📄']].map(([l, ic], i) => <span key={i} className="rounded-full bg-white/10 px-4 py-1.5 font-bold">{ic} {L(l)}</span>)}</div>
         <Link to={`/quran/${n}/listen`} className="btn btn-cta relative mt-8">▶ {L({ ar: 'استمع للسورة بصوت القراء', en: 'Listen to this surah' })}</Link>
       </header>
       <div className="card mt-6 p-5 text-sm leading-relaxed"><b>{L({ ar: 'عن السورة', en: 'About this surah' })}</b><p className="muted mt-1">{L(meccan
-        ? { ar: `سورة ${cleanName(d.name)} سورة مكية، نزلت في مكة قبل الهجرة، وعدد آياتها ${d.numberOfAyahs} آية. السور المكية بتركز غالبًا على العقيدة والتوحيد واليوم الآخر وقصص الأنبياء.`, en: `${d.englishName} is a Meccan surah, revealed in Makkah before the Hijrah, with ${d.numberOfAyahs} ayahs. Meccan surahs mostly focus on faith, the oneness of Allah, the Hereafter and the stories of the prophets.` }
-        : { ar: `سورة ${cleanName(d.name)} سورة مدنية، نزلت في المدينة بعد الهجرة، وعدد آياتها ${d.numberOfAyahs} آية. السور المدنية بتهتم غالبًا بالأحكام والتشريع وتنظيم حياة المجتمع المسلم.`, en: `${d.englishName} is a Medinan surah, revealed in Madinah after the Hijrah, with ${d.numberOfAyahs} ayahs. Medinan surahs mostly deal with rulings, legislation and organising Muslim society.` })}</p></div>
+        ? { ar: `سورة ${cleanName(d.name)} سورة مكية، نزلت في مكة قبل الهجرة، وعدد آياتها ${d.numberOfAyahs} ${ayahWord(d.numberOfAyahs)}. السور المكية بتركز غالبًا على العقيدة والتوحيد واليوم الآخر وقصص الأنبياء.`, en: `${d.englishName} is a Meccan surah, revealed in Makkah before the Hijrah, with ${d.numberOfAyahs} ayahs. Meccan surahs mostly focus on faith, the oneness of Allah, the Hereafter and the stories of the prophets.` }
+        : { ar: `سورة ${cleanName(d.name)} سورة مدنية، نزلت في المدينة بعد الهجرة، وعدد آياتها ${d.numberOfAyahs} ${ayahWord(d.numberOfAyahs)}. السور المدنية بتهتم غالبًا بالأحكام والتشريع وتنظيم حياة المجتمع المسلم.`, en: `${d.englishName} is a Medinan surah, revealed in Madinah after the Hijrah, with ${d.numberOfAyahs} ayahs. Medinan surahs mostly deal with rulings, legislation and organising Muslim society.` })}</p></div>
       <div className="mt-6 flex items-center justify-end gap-2 text-sm"><span className="muted">{L({ ar: 'حجم الخط', en: 'Text size' })}</span><button type="button" className="btn btn-ghost !px-3 !py-1" onClick={() => setSize((s) => Math.max(20, s - 4))} aria-label="Smaller">A−</button><button type="button" className="btn btn-ghost !px-3 !py-1" onClick={() => setSize((s) => Math.min(48, s + 4))} aria-label="Larger">A+</button></div>
       <article lang="ar" dir="rtl" className="card mt-3 p-6 md:p-10">
         {n !== 1 && n !== 9 && <p className="mb-6 text-center text-3xl text-[var(--link)]" style={QF}>{BASMALA}</p>}
@@ -262,7 +264,7 @@ export function Listen() {
         <div>
           <Player src={src} title={name ? `سورة ${name}` : ''} sub={`${r.ar} · ${r.en}`} disabled={unavailable} L={L} onEnded={() => auto && n < 114 && nav(`/quran/${n + 1}/listen`)} />
           <div className="mt-5 flex flex-wrap items-start gap-4">
-            <div className="flex-1"><h1 className="text-2xl font-black md:text-3xl">{L({ ar: `سورة ${name} · ${r.ar}`, en: `${s?.englishName || ''} · ${r.en}` })}</h1><p className="muted mt-1 text-sm">{s && `${s.revelationType === 'Meccan' ? L({ ar: 'مكية', en: 'Meccan' }) : L({ ar: 'مدنية', en: 'Medinan' })} · ${s.numberOfAyahs} ${L({ ar: 'آية', en: 'ayahs' })} · `}{L({ ar: 'تلاوة كاملة بدون إعلانات', en: 'Full recitation, no ads' })}</p></div>
+            <div className="flex-1"><h1 className="text-2xl font-black md:text-3xl">{L({ ar: `سورة ${name} · ${r.ar}`, en: `${s?.englishName || ''} · ${r.en}` })}</h1><p className="muted mt-1 text-sm">{s && `${s.revelationType === 'Meccan' ? L({ ar: 'مكية', en: 'Meccan' }) : L({ ar: 'مدنية', en: 'Medinan' })} · ${s.numberOfAyahs} ${L({ ar: ayahWord(s.numberOfAyahs), en: 'ayahs' })} · `}{L({ ar: 'تلاوة كاملة بدون إعلانات', en: 'Full recitation, no ads' })}</p></div>
             <label className="flex cursor-pointer items-center gap-2 text-sm font-bold"><input type="checkbox" checked={auto} onChange={(e) => setAuto(e.target.checked)} className="size-4 accent-[var(--link)]" />{L({ ar: 'تشغيل السورة التالية تلقائي', en: 'Autoplay next surah' })}</label>
           </div>
           <div className="mt-5 flex flex-wrap gap-3"><Link to={`/quran/${n}`} className="btn btn-ghost">📖 {L({ ar: 'اقرأ نص السورة', en: 'Read the surah' })}</Link>{n > 1 && <Link to={`/quran/${n - 1}/listen`} className="btn btn-ghost">{isAr ? '→' : '←'} {L({ ar: 'السابقة', en: 'Previous' })}</Link>}{n < 114 && <Link to={`/quran/${n + 1}/listen`} className="btn btn-ghost">{L({ ar: 'التالية', en: 'Next' })} {isAr ? '←' : '→'}</Link>}</div>
@@ -289,7 +291,7 @@ export function Favorites() {
               <div className="flex items-start gap-4"><img src={`./img/reciters/${r.id}.webp`} alt={L({ ar: r.ar, en: r.en })} width="56" height="56" loading="lazy" className="size-14 shrink-0 rounded-full border-2 border-gold object-cover" />
                 <div className="min-w-0 flex-1"><p className="text-3xl leading-tight text-gold" style={NF}>{s ? `سورة ${cleanName(s.name)}` : `#${f.surah}`}</p><p className="mt-1 text-sm font-bold">{L({ ar: r.ar, en: r.en })}</p></div>
                 <button type="button" onClick={() => toggleFav(f.surah, f.reciter)} className="text-xl" aria-label={L({ ar: 'شيل من المفضلة', en: 'Remove' })} title={L({ ar: 'شيل من المفضلة', en: 'Remove' })}>❤️</button></div>
-              <p className="mt-4 text-xs text-white/60">{s && `${s.englishName} · ${s.numberOfAyahs} ${L({ ar: 'آية', en: 'ayahs' })} · `}{L({ ar: 'اتحفظت ', en: 'Saved ' })}{new Date(f.created_at).toLocaleDateString(isAr ? 'ar-EG' : 'en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}</p>
+              <p className="mt-4 text-xs text-white/60">{s && `${s.englishName} · ${s.numberOfAyahs} ${L({ ar: ayahWord(s.numberOfAyahs), en: 'ayahs' })} · `}{L({ ar: 'اتحفظت ', en: 'Saved ' })}{new Date(f.created_at).toLocaleDateString(isAr ? 'ar-EG' : 'en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}</p>
               <div className="mt-5 flex gap-2"><Link to={`/quran/${f.surah}/listen?r=${f.reciter}`} className="btn btn-cta flex-1">▶ {L({ ar: 'استمع', en: 'Listen' })}</Link><Link to={`/quran/${f.surah}`} className="btn border border-white/20 text-white hover:bg-white/10">📖</Link></div>
             </div>
           </li>) })}</ul>}
