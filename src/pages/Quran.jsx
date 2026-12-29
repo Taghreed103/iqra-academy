@@ -65,10 +65,10 @@ export function QuranIndex() {
       </div>
       {err ? <Failed L={L} /> : !list ? <Loading /> :
         <ol className="mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">{shown.map((s) => (
-          <li key={s.number}><Link to={`/quran/${s.number}`} className="group card flex items-center gap-4 p-4 transition duration-200 hover:-translate-y-0.5 hover:border-brand hover:bg-brand hover:text-white hover:shadow-lg focus-visible:bg-brand focus-visible:text-white">
+          <li key={s.number}><Link to={`/quran/${s.number}`} className="group card flex items-center gap-3 p-4 sm:gap-4 transition duration-200 hover:-translate-y-0.5 hover:border-brand hover:bg-brand hover:text-white hover:shadow-lg focus-visible:bg-brand focus-visible:text-white">
             <span className="relative grid size-12 shrink-0 place-items-center font-black text-[var(--link)] group-hover:text-white"><svg viewBox="0 0 48 48" className="absolute inset-0 size-full" aria-hidden="true"><path d="M24 2l6.4 6.6 9.2.1.1 9.2L46 24l-6.3 6.1-.1 9.5-9.2.1L24 46l-6.4-6.3-9.2-.1-.1-9.5L2 24l6.3-6.1.1-9.2 9.2-.1z" fill="none" stroke="currentColor" strokeWidth="1.6" /></svg><span className="relative text-sm">{isAr ? arNum(s.number) : s.number}</span></span>
-            <span className="min-w-0 flex-1"><b className="block truncate text-sm">{s.englishName}</b><span className="muted block truncate text-xs group-hover:text-white/80">{s.englishNameTranslation}</span></span>
-            <span className="text-end"><b className="block text-xl leading-[1.9]" style={NF}>{cleanName(s.name)}</b><span className="muted text-[11px] group-hover:text-white/80">{s.revelationType === 'Meccan' ? L({ ar: 'مكية', en: 'Meccan' }) : L({ ar: 'مدنية', en: 'Medinan' })} · {s.numberOfAyahs} {L({ ar: ayahWord(s.numberOfAyahs), en: 'ayahs' })}</span></span>
+            <span className="min-w-0 flex-1"><b className="block text-sm leading-tight">{s.englishName}</b><span className="muted mt-0.5 block text-xs leading-tight group-hover:text-white/80">{s.englishNameTranslation}</span></span>
+            <span className="shrink-0 text-end"><b className="block text-xl leading-[1.9]" style={NF}>{cleanName(s.name)}</b><span className="muted text-[11px] group-hover:text-white/80">{s.revelationType === 'Meccan' ? L({ ar: 'مكية', en: 'Meccan' }) : L({ ar: 'مدنية', en: 'Medinan' })} · {s.numberOfAyahs} {L({ ar: ayahWord(s.numberOfAyahs), en: 'ayahs' })}</span></span>
           </Link></li>))}</ol>}
       {list && !shown.length && <p className="muted card mt-8 p-8 text-center">{L({ ar: 'مفيش سورة بالاسم ده', en: 'No surah matches' })}</p>}
     </section>)
@@ -76,6 +76,10 @@ export function QuranIndex() {
 
 /* ---------------- One surah: full text ---------------- */
 const BASMALA = 'بِسۡمِ ٱللَّهِ ٱلرَّحۡمَٰنِ ٱلرَّحِیمِ'
+// The API glues the basmala to the first ayah. Compare the first four words without diacritics
+// (its spelling varies between surahs) and drop them, because the basmala is already shown on its own line.
+const bare = (s) => s.normalize('NFD').replace(/[\p{M}\u0640]/gu, '').replace(/ٱ/g, 'ا').replace(/ی/g, 'ي')
+const stripBasmala = (text) => { const w = text.trim().split(/\s+/); return w.length > 4 && bare(w.slice(0, 4).join(' ')) === 'بسم الله الرحمن الرحيم' ? w.slice(4).join(' ') : text }
 export function Surah() {
   const { L, isAr } = usePrefs(); useQuranFont()
   const n = Math.min(114, Math.max(1, +useParams().n || 1))
@@ -83,7 +87,7 @@ export function Surah() {
   useEffect(() => { setD(null); setErr(false); cached(`iqra-surah-${n}`, `${API}/surah/${n}/quran-uthmani`).then(setD).catch(() => setErr(true)); scrollTo({ top: 0 }) }, [n])
   if (err) return <section className="wrap py-16"><Failed L={L} /></section>
   if (!d) return <section className="wrap py-16"><Loading /></section>
-  const ayahs = d.ayahs.map((a, i) => (i === 0 && n !== 1 && a.text.startsWith(BASMALA.slice(0, 6)) ? { ...a, text: a.text.replace(/^بِسۡمِ\s+ٱللَّهِ\s+ٱلرَّحۡمَٰنِ\s+ٱلرَّحِیمِ\s*/, '') } : a))
+  const ayahs = d.ayahs.map((a, i) => (i === 0 && n !== 1 && n !== 9 ? { ...a, text: stripBasmala(a.text) } : a))
   const meccan = d.revelationType === 'Meccan'
   return (
     <section className="wrap max-w-4xl py-12">
@@ -91,7 +95,7 @@ export function Surah() {
       <header className="relative overflow-hidden rounded-3xl bg-deep p-8 text-center text-white md:p-12">
         <div className="absolute inset-0 opacity-10" style={{ backgroundImage: 'radial-gradient(circle at 20% 20%, #E8C468 0 2px, transparent 3px), radial-gradient(circle at 80% 60%, #E8C468 0 2px, transparent 3px)', backgroundSize: '40px 40px' }} aria-hidden="true" />
         <p className="relative text-sm font-bold text-gold">{L({ ar: `السورة رقم ${arNum(n)}`, en: `Surah ${n}` })}</p>
-        <h1 className="relative mt-2 text-5xl md:text-6xl" style={NF}>{d.name}</h1>
+        <h1 className="relative mt-1 text-4xl leading-[1.9] sm:text-5xl sm:leading-[1.9] md:text-6xl md:leading-[1.8]" style={NF}>{d.name}</h1>
         <p className="relative mt-2 text-white/80">{d.englishName} · {d.englishNameTranslation}</p>
         <div className="relative mt-6 flex flex-wrap justify-center gap-3 text-sm">{[[meccan ? { ar: 'مكية', en: 'Meccan' } : { ar: 'مدنية', en: 'Medinan' }, meccan ? '🕋' : '🕌'], [{ ar: `${d.numberOfAyahs} ${ayahWord(d.numberOfAyahs)}`, en: `${d.numberOfAyahs} ayahs` }, '📖'], [{ ar: `الجزء ${d.ayahs[0].juz}`, en: `Juz ${d.ayahs[0].juz}` }, '📚'], [{ ar: `الصفحة ${d.ayahs[0].page}`, en: `Page ${d.ayahs[0].page}` }, '📄']].map(([l, ic], i) => <span key={i} className="rounded-full bg-white/10 px-4 py-1.5 font-bold">{ic} {L(l)}</span>)}</div>
         <Link to={`/quran/${n}/listen`} className="btn btn-cta relative mt-8">▶ {L({ ar: 'استمع للسورة بصوت القراء', en: 'Listen to this surah' })}</Link>
@@ -99,7 +103,7 @@ export function Surah() {
       <div className="card mt-6 p-5 text-sm leading-relaxed"><b>{L({ ar: 'عن السورة', en: 'About this surah' })}</b><p className="muted mt-1">{L(meccan
         ? { ar: `سورة ${cleanName(d.name)} سورة مكية، نزلت في مكة قبل الهجرة، وعدد آياتها ${d.numberOfAyahs} ${ayahWord(d.numberOfAyahs)}. السور المكية بتركز غالبًا على العقيدة والتوحيد واليوم الآخر وقصص الأنبياء.`, en: `${d.englishName} is a Meccan surah, revealed in Makkah before the Hijrah, with ${d.numberOfAyahs} ayahs. Meccan surahs mostly focus on faith, the oneness of Allah, the Hereafter and the stories of the prophets.` }
         : { ar: `سورة ${cleanName(d.name)} سورة مدنية، نزلت في المدينة بعد الهجرة، وعدد آياتها ${d.numberOfAyahs} ${ayahWord(d.numberOfAyahs)}. السور المدنية بتهتم غالبًا بالأحكام والتشريع وتنظيم حياة المجتمع المسلم.`, en: `${d.englishName} is a Medinan surah, revealed in Madinah after the Hijrah, with ${d.numberOfAyahs} ayahs. Medinan surahs mostly deal with rulings, legislation and organising Muslim society.` })}</p></div>
-      <div className="mt-6 flex items-center justify-end gap-2 text-sm"><span className="muted">{L({ ar: 'حجم الخط', en: 'Text size' })}</span><button type="button" className="btn btn-ghost !px-3 !py-1" onClick={() => setSize((s) => Math.max(20, s - 4))} aria-label="Smaller">A−</button><button type="button" className="btn btn-ghost !px-3 !py-1" onClick={() => setSize((s) => Math.min(48, s + 4))} aria-label="Larger">A+</button></div>
+      <div className="mt-6 flex items-center justify-end gap-2 text-sm"><span className="muted">{L({ ar: 'حجم الخط', en: 'Text size' })}</span><button type="button" className="btn btn-ghost !px-3 !py-1" onClick={() => setSize((s) => Math.max(20, s - 4))} aria-label="Smaller">A−</button><button type="button" className="btn btn-ghost !px-3 !py-1" onClick={() => setSize((s) => Math.min(64, s + 4))} aria-label="Larger">A+</button></div>
       <article lang="ar" dir="rtl" className="card mt-3 p-6 md:p-10">
         {n !== 1 && n !== 9 && <p className="mb-6 text-center text-3xl text-[var(--link)]" style={QF}>{BASMALA}</p>}
         <p className="text-justify" style={{ ...QF, fontSize: size, lineHeight: 2.3 }}>{ayahs.map((a) => <span key={a.number}>{a.text} <AyahMark n={a.numberInSurah} label={`آية ${a.numberInSurah}`} /> </span>)}</p>
@@ -141,7 +145,7 @@ function Portrait({ r, L, surah, fav, onFav }) {
         <div className="relative size-full overflow-hidden rounded-t-full" style={{ background: `radial-gradient(ellipse at 50% 30%, hsl(${(r.hue + 150) % 360} 35% 34%), #0D3B36 55%, #071A17)` }}>
           <svg className="absolute inset-0 size-full opacity-25" aria-hidden="true"><defs><pattern id={'ar' + r.id} width="60" height="60" patternUnits="userSpaceOnUse"><path d="M30 0c8 10 8 20 0 30-8-10-8-20 0-30zM30 30c8 10 8 20 0 30-8-10-8-20 0-30zM0 30c10-8 20-8 30 0-10 8-20 8-30 0zM30 30c10-8 20-8 30 0-10 8-20 8-30 0z" fill="none" stroke="#7FD1C0" strokeWidth=".8" /></pattern></defs><rect width="100%" height="100%" fill={`url(#ar${r.id})`} /></svg>
           <div className="absolute inset-x-0 top-[16%] grid place-items-center">
-            <div className="grid size-40 place-items-center overflow-hidden rounded-full border-4 border-gold bg-[#0D3B36] shadow-[0_0_0_6px_rgba(232,196,104,.15)]" style={{ backgroundImage: 'radial-gradient(circle, #1F6F63 0%, #0D3B36 70%)' }}>
+            <div className="grid size-32 place-items-center overflow-hidden min-[360px]:size-40 rounded-full border-4 border-gold bg-[#0D3B36] shadow-[0_0_0_6px_rgba(232,196,104,.15)]" style={{ backgroundImage: 'radial-gradient(circle, #1F6F63 0%, #0D3B36 70%)' }}>
               {photo ? <img src={`./img/reciters/${r.id}.webp`} alt={L({ ar: r.ar, en: r.en })} className="size-full object-cover" onError={() => setPhoto(false)} /> : <span className="text-5xl text-gold" style={NF}>{initials}</span>}
             </div>
           </div>
@@ -163,7 +167,7 @@ function Portrait({ r, L, surah, fav, onFav }) {
 
 // Side rail (like the reference TV app): quick actions around the player
 function Rail({ items }) {
-  return <nav aria-label="Quick actions" className="flex gap-1 overflow-x-auto rounded-3xl bg-[#0B1512] p-2 text-white/80 shadow-xl lg:sticky lg:top-28 lg:flex-col">
+  return <nav aria-label="Quick actions" className="grid grid-cols-5 place-items-center gap-1 rounded-3xl bg-[#0B1512] p-2 text-white/80 shadow-xl sm:flex sm:justify-center lg:sticky lg:top-28 lg:flex-col">
     <img src="./img/3d-mushaf.webp" alt="" width="40" height="40" className="mx-auto hidden size-10 lg:mb-2 lg:block" />
     {items.map(({ k, label, icon, to, onClick, active, href }) => {
       const cls = `group relative grid size-11 shrink-0 place-items-center rounded-2xl transition hover:bg-white/10 hover:text-gold ${active ? 'bg-gold/15 text-gold' : ''}`
