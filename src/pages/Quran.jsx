@@ -25,10 +25,21 @@ function useQuranFont() {
 }
 const QF = { fontFamily: "'Amiri Quran', 'Amiri', serif" }
 const NF = { fontFamily: "'Amiri', serif" }
+const DIGIT_MID = 0.229 // middle of Amiri's Arabic digits above the baseline, in em
 const arNum = (n) => String(n).replace(/\d/g, (d) => '٠١٢٣٤٥٦٧٨٩'[d])
 // Arabic plural after a number: 3-10 (also 103-110, 203-210) take "آيات", everything else "آية".
 const ayahWord = (n) => (n % 100 >= 3 && n % 100 <= 10 ? 'آيات' : 'آية')
 const cleanName = (s) => s.replace(/^سُورَةُ\s*/, '')
+// End-of-ayah marker. Drawn as one SVG so the number sits exactly in the middle of the circle:
+// the baseline is placed below the centre by the middle height of the digits, and longer numbers get smaller.
+function AyahMark({ n, label }) {
+  const t = arNum(n), size = [0, 62, 54, 42][t.length]
+  return (
+    <svg viewBox="0 0 100 100" role="img" aria-label={label} className="mx-[.15em] inline-block size-[1.05em] align-middle text-gold">
+      <circle cx="50" cy="50" r="46" fill="none" stroke="currentColor" strokeWidth="5" />
+      <text x="50" y={50 + size * DIGIT_MID} textAnchor="middle" fontSize={size} fontWeight="700" fill="var(--link)" style={NF}>{t}</text>
+    </svg>)
+}
 function useSurahs() {
   const [s, setS] = useState(null); const [err, setErr] = useState(false)
   useEffect(() => { cached('iqra-surahs', `${API}/surah`).then(setS).catch(() => setErr(true)) }, [])
@@ -91,7 +102,7 @@ export function Surah() {
       <div className="mt-6 flex items-center justify-end gap-2 text-sm"><span className="muted">{L({ ar: 'حجم الخط', en: 'Text size' })}</span><button type="button" className="btn btn-ghost !px-3 !py-1" onClick={() => setSize((s) => Math.max(20, s - 4))} aria-label="Smaller">A−</button><button type="button" className="btn btn-ghost !px-3 !py-1" onClick={() => setSize((s) => Math.min(48, s + 4))} aria-label="Larger">A+</button></div>
       <article lang="ar" dir="rtl" className="card mt-3 p-6 md:p-10">
         {n !== 1 && n !== 9 && <p className="mb-6 text-center text-3xl text-[var(--link)]" style={QF}>{BASMALA}</p>}
-        <p className="text-justify" style={{ ...QF, fontSize: size, lineHeight: 2.3 }}>{ayahs.map((a) => <span key={a.number}>{a.text} <span className="mx-1 inline-grid size-[1.4em] place-items-center rounded-full border-2 border-gold align-middle text-[0.5em] font-bold text-[var(--link)]" style={NF} aria-label={`آية ${a.numberInSurah}`}>{arNum(a.numberInSurah)}</span> </span>)}</p>
+        <p className="text-justify" style={{ ...QF, fontSize: size, lineHeight: 2.3 }}>{ayahs.map((a) => <span key={a.number}>{a.text} <AyahMark n={a.numberInSurah} label={`آية ${a.numberInSurah}`} /> </span>)}</p>
       </article>
       <div className="mt-8 flex justify-between gap-3">{n > 1 ? <Link to={`/quran/${n - 1}`} className="btn btn-ghost">{isAr ? '→' : '←'} {L({ ar: 'السورة السابقة', en: 'Previous surah' })}</Link> : <span />}{n < 114 && <Link to={`/quran/${n + 1}`} className="btn btn-ghost">{L({ ar: 'السورة التالية', en: 'Next surah' })} {isAr ? '←' : '→'}</Link>}</div>
     </section>)
