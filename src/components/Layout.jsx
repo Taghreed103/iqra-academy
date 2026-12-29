@@ -7,6 +7,7 @@ import { teachers } from '../lib/data'
 import { useAdmin, seen, markSeen, isToday } from '../lib/admin'
 import { listRequests, onRequestsChange, listChanges, onTableChange } from '../lib/db'
 import { useStudent, studentChanged } from '../lib/student'
+import { displayName } from '../lib/names'
 import { useFavs } from '../lib/favs'
 import { studentSignOut } from '../lib/db'
 import { img } from '../lib/data'
@@ -68,7 +69,7 @@ function FavBtn({ pill }) {
 }
 
 function AccountMenu({ pill }) {
-  const { L } = usePrefs(); const me = useStudent(); const [open, setOpen] = useState(false); const loc = useLocation()
+  const { L, isAr } = usePrefs(); const me = useStudent(); const [open, setOpen] = useState(false); const loc = useLocation()
   useEffect(() => setOpen(false), [loc.pathname, loc.search])
   useEffect(() => { if (!open) return; const f = (e) => !e.target.closest('[data-acct]') && setOpen(false); document.addEventListener('click', f); return () => document.removeEventListener('click', f) }, [open])
   const item = 'flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-bold transition hover:bg-brand hover:text-white'
@@ -81,7 +82,7 @@ function AccountMenu({ pill }) {
       </button>
       <AnimatePresence>{open && <motion.div role="menu" initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} className="absolute end-0 top-12 z-50 w-64 rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-2 text-[var(--ink)] shadow-2xl">
         {me ? <>
-          <div className="mb-1 flex items-center gap-3 border-b border-[var(--line)] p-3"><img src={img(me.avatar)} alt="" width="44" height="44" className="size-11 rounded-full bg-mint" /><div className="min-w-0"><b className="block truncate text-sm">{me.name || '—'}</b><span className="muted block truncate text-xs">{me.email}</span></div></div>
+          <div className="mb-1 flex items-center gap-3 border-b border-[var(--line)] p-3"><img src={img(me.avatar)} alt="" width="44" height="44" className="size-11 rounded-full bg-mint" /><div className="min-w-0"><b className="block truncate text-sm">{displayName(me, isAr) || '—'}</b><span className="muted block truncate text-xs">{me.email}</span></div></div>
           <Link role="menuitem" to="/account" className={item}>📅 {L({ ar: 'حجوزاتي', en: 'My bookings' })}</Link>
           <Link role="menuitem" to="/favorites" className={item}>❤️ {L({ ar: 'المفضلة', en: 'Favourites' })}</Link>
           <Link role="menuitem" to="/account?tab=settings" className={item}>⚙️ {L({ ar: 'إعدادات الحساب', en: 'Account settings' })}</Link>

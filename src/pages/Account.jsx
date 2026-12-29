@@ -6,6 +6,7 @@ import { sb, hasDB, studentSignUp, studentSignIn, studentSignOut, updateProfile,
 import { useStudent, studentChanged, AVATARS } from '../lib/student'
 import { S_LABEL, METHOD_LABEL } from './Extra'
 import { RECITERS } from './Quran'
+import { displayName, toEnglishName, hasArabic } from '../lib/names'
 
 const Badge = ({ s, L }) => <span className={`whitespace-nowrap rounded-full px-3 py-1 text-xs font-bold ${s === 'cancelled' ? 'bg-red-100 text-red-700' : s === 'completed' ? 'bg-brand text-white' : 'bg-brand-100 text-brand'}`}>{L(S_LABEL[s] || S_LABEL.received)}</span>
 const CH = { pending: { ar: 'قيد المراجعة', en: 'Under review' }, approved: { ar: 'تمت الموافقة', en: 'Approved' }, rejected: { ar: 'مرفوض', en: 'Declined' } }
@@ -79,12 +80,18 @@ function Settings({ me }) {
   const [p, setP] = useState(me); const [email, setEmail] = useState(me.email); const [pw, setPw] = useState('')
   const [msg, setMsg] = useState({}); const [rid, setRid] = useState(() => { try { return localStorage.getItem('iqra-reciter') || 'afasy' } catch { return 'afasy' } })
   const ok = (k, m) => setMsg((x) => ({ ...x, [k]: m }))
-  const saveProfile = async () => { try { await updateProfile(me.id, { name: p.name, phone: p.phone, avatar: p.avatar }); studentChanged(); ok('p', '✓ ' + L({ ar: 'اتحفظ', en: 'Saved' })) } catch (e) { ok('p', e.message) } }
+  const saveProfile = async () => { try { const name_en = (p.name_en || '').trim()
+    if (hasArabic(name_en)) return ok('p', L({ ar: 'اكتب الاسم بالإنجليزي بحروف إنجليزية', en: 'Write the English name in English letters' }))
+    await updateProfile(me.id, { name: p.name, phone: p.phone, avatar: p.avatar })
+    if (name_en !== (me.name_en || '')) { const { error } = await sb.auth.updateUser({ data: { name_en } }); if (error) throw error }
+    studentChanged(); ok('p', '✓ ' + L({ ar: 'اتحفظ', en: 'Saved' })) } catch (e) { ok('p', e.message) } }
   const saveEmail = async () => { const { error } = await sb.auth.updateUser({ email: email.trim() }); ok('e', error ? error.message : '✓ ' + L({ ar: 'اتغير الإيميل (ولو التأكيد مفعّل هيوصلك إيميل تأكيد)', en: 'Email updated (check your inbox if confirmation is on)' })); studentChanged() }
   const savePw = async () => { if (pw.length < 6) return ok('w', L({ ar: '6 حروف على الأقل', en: 'At least 6 characters' })); const { error } = await sb.auth.updateUser({ password: pw }); setPw(''); ok('w', error ? error.message : '✓ ' + L({ ar: 'اتغير الباسورد', en: 'Password changed' })) }
   return <div className="mt-8 grid gap-6 lg:grid-cols-2">
     <Sec title={L({ ar: '👤 البروفايل', en: '👤 Profile' })}>
-      <div className="grid gap-4 sm:grid-cols-2">{[['name', { ar: 'الاسم', en: 'Name' }], ['phone', { ar: 'الموبايل', en: 'Mobile' }]].map(([k, l]) => <div key={k}><label htmlFor={'s-' + k} className="mb-1 block text-sm font-bold">{L(l)}</label><input id={'s-' + k} className="field" value={p[k] || ''} onChange={(e) => setP({ ...p, [k]: e.target.value })} /></div>)}</div>
+      <div className="grid gap-4 sm:grid-cols-2">{[['name', { ar: 'الاسم', en: 'Name' }], ['phone', { ar: 'الموبايل', en: 'Mobile' }]].map(([k, l]) => <div key={k}><label htmlFor={'s-' + k} className="mb-1 block text-sm font-bold">{L(l)}</label><input id={'s-' + k} className="field" value={p[k] || ''} onChange={(e) => setP({ ...p, [k]: e.target.value })} /></div>)}
+        <div className="sm:col-span-2"><label htmlFor="s-name-en" className="mb-1 block text-sm font-bold">{L({ ar: 'الاسم بالإنجليزي', en: 'Name in English' })}</label><input id="s-name-en" dir="ltr" className="field" value={p.name_en || ''} placeholder={toEnglishName(p.name)} onChange={(e) => setP({ ...p, name_en: e.target.value })} aria-describedby="s-name-en-h" /><p id="s-name-en-h" className="muted mt-1 text-xs">{L({ ar: 'بيظهر في النسخة الإنجليزي. لو سيبته فاضي هنكتبه لك زي المثال.', en: 'Shown on the English version. Leave it empty to use the suggestion.' })}</p></div>
+      </div>
       <AvatarPicker value={p.avatar} onChange={(a) => setP({ ...p, avatar: a })} L={L} />
       <button type="button" className="btn btn-cta" onClick={saveProfile}>{L({ ar: 'حفظ البروفايل', en: 'Save profile' })}</button><Msg m={msg.p} />
     </Sec>
@@ -97,8 +104,8 @@ function Settings({ me }) {
         </div>
       </Sec>
       <Sec title={L({ ar: '🔐 الإيميل والباسورد', en: '🔐 Email & password' })}>
-        <div><label htmlFor="s-email" className="mb-1 block text-sm font-bold">{L({ ar: 'الإيميل', en: 'Email' })}</label><div className="flex gap-2"><input id="s-email" type="email" className="field" value={email} onChange={(e) => setEmail(e.target.value)} /><button type="button" className="btn btn-ghost" onClick={saveEmail} disabled={email.trim() === me.email}>{L({ ar: 'تغيير', en: 'Change' })}</button></div><Msg m={msg.e} /></div>
-        <div><label htmlFor="s-pw" className="mb-1 block text-sm font-bold">{L({ ar: 'باسورد جديد', en: 'New password' })}</label><div className="flex gap-2"><input id="s-pw" type="password" autoComplete="new-password" className="field" value={pw} onChange={(e) => setPw(e.target.value)} /><button type="button" className="btn btn-ghost" onClick={savePw}>{L({ ar: 'تغيير', en: 'Change' })}</button></div><Msg m={msg.w} /></div>
+        <div><label htmlFor="s-email" className="mb-1 block text-sm font-bold">{L({ ar: 'الإيميل', en: 'Email' })}</label><div className="flex gap-2"><input id="s-email" type="email" dir="ltr" className="field min-w-0" value={email} onChange={(e) => setEmail(e.target.value)} /><button type="button" className="btn btn-ghost" onClick={saveEmail} disabled={email.trim() === me.email}>{L({ ar: 'تغيير', en: 'Change' })}</button></div><Msg m={msg.e} /></div>
+        <div><label htmlFor="s-pw" className="mb-1 block text-sm font-bold">{L({ ar: 'باسورد جديد', en: 'New password' })}</label><div className="flex gap-2"><input id="s-pw" type="password" autoComplete="new-password" className="field min-w-0" value={pw} onChange={(e) => setPw(e.target.value)} /><button type="button" className="btn btn-ghost" onClick={savePw}>{L({ ar: 'تغيير', en: 'Change' })}</button></div><Msg m={msg.w} /></div>
       </Sec>
     </div>
   </div>
@@ -114,10 +121,10 @@ function Dashboard({ me }) {
   const paidTotal = (rows || []).filter((r) => r.status !== 'cancelled').reduce((a, r) => a + (r.total || 0), 0)
   return (
     <section className="wrap max-w-5xl py-16">
-      <div className="card flex flex-wrap items-center gap-5 p-6">
-        <img src={img(me.avatar)} alt="" width="88" height="88" className="size-22 rounded-full bg-mint ring-4 ring-brand-100" />
-        <div className="min-w-0 flex-1"><h1 className="text-2xl font-black">{L({ ar: `أهلاً ${me.name || ''} 👋`, en: `Welcome ${me.name || ''} 👋` })}</h1><p className="muted text-sm"><bdi>{me.email}</bdi>{me.phone && <> · <bdi dir="ltr">{me.phone}</bdi></>}</p></div>
-        <div className="flex gap-2"><Link to="/account?tab=settings" className="btn btn-ghost">⚙️ {L({ ar: 'الإعدادات', en: 'Settings' })}</Link><button type="button" className="btn btn-ghost" onClick={async () => { await studentSignOut(); studentChanged() }}>{L({ ar: 'خروج', en: 'Sign out' })}</button></div>
+      <div className="card flex flex-col items-center gap-5 p-5 text-center sm:flex-row sm:p-6 sm:text-start">
+        <img src={img(me.avatar)} alt="" width="88" height="88" className="size-22 shrink-0 rounded-full bg-mint ring-4 ring-brand-100" />
+        <div className="w-full min-w-0 flex-1"><h1 className="text-xl font-black [overflow-wrap:anywhere] sm:text-2xl">{L({ ar: 'أهلاً', en: 'Welcome' })} <bdi>{displayName(me, isAr)}</bdi> 👋</h1><p className="muted mt-1 flex flex-wrap justify-center gap-x-3 text-sm sm:justify-start"><bdi dir="ltr" className="max-w-full [overflow-wrap:anywhere]">{me.email}</bdi>{me.phone && <bdi dir="ltr">{me.phone}</bdi>}</p></div>
+        <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto"><Link to="/account?tab=settings" className="btn btn-ghost !px-3 sm:!px-5">⚙️ {L({ ar: 'الإعدادات', en: 'Settings' })}</Link><button type="button" className="btn btn-ghost" onClick={async () => { await studentSignOut(); studentChanged() }}>{L({ ar: 'خروج', en: 'Sign out' })}</button></div>
       </div>
       <div className="mt-6 flex gap-2 border-b border-[var(--line)]">{[['bookings', { ar: '📅 حجوزاتي', en: '📅 My bookings' }], ['settings', { ar: '⚙️ الإعدادات', en: '⚙️ Settings' }]].map(([k, l]) => <button key={k} type="button" onClick={() => setSp(k === 'settings' ? { tab: k } : {})} aria-pressed={tab === k} className={`-mb-px border-b-4 px-4 py-3 font-bold ${tab === k ? 'border-brand text-[var(--link)]' : 'muted border-transparent'}`}>{L(l)}</button>)}</div>
       {tab === 'settings' ? <Settings me={me} /> : <>
