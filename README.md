@@ -22,22 +22,37 @@ One website where anyone can find a teacher, book a time and pay.
 
 - 👩‍🏫 Teacher profiles with filters by path, age, gender, language and price
 - 📅 Booking calendar, clear packages and a free trial session
-- 📖 Full Quran text and a recitation player with 13 reciters
+- 📖 A full Quran page: read every surah or listen to it with 13 reciters
 - ❤️ Student accounts with saved recitations, bookings and notifications
 - 🛠️ Admin dashboard for bookings and orders
 - 🌍 Arabic (RTL) and English (LTR), in light and dark mode
+- 📱 Responsive on phones, tablets and desktops, with one compact menu on small screens
 
 ## 🔍 Design process
 
 | Stage | Output |
 | --- | --- |
-| Empathize | Stakeholder interview, 34 interview questions, behaviour observation |
+| Empathize | About 5 user interviews (34 questions), a stakeholder interview, behaviour observation |
 | Define | 3 proto-personas, journey map, MoSCoW priorities |
 | Ideate | 35+ wireframes, booking flow, 8 unhappy-path states |
-| Design | 44 unique screens, each in AR/EN and light/dark (176 in total) |
-| Test | Usability sessions on the prototype, then fixes to contrast, spacing, RTL details and booking steps |
+| Design | 44 unique screens × 2 languages (AR/EN) × 2 themes (light/dark) = 176 screens |
+| Test | Usability testing with 3 people, then the changes below |
 
 Built on **KYAN**, my own design system, themed for Iqra: 83 components and 195 variants.
+
+## 🔄 What changed after testing
+
+**What worked:** testers found it easy to book a free session, and each booking request reached me on WhatsApp.
+
+**What they asked for:** the Quran itself, inside the site. So I designed and built a full Quran page, next to Home in the navigation:
+
+- 📖 All 114 surahs, to read or to listen to
+- 🔎 Search by name or number, and a Meccan/Medinan filter
+- 🏷️ Surah details: Meccan or Medinan, number of ayahs, juz and page
+- 🎙️ A reciter picker, grouped by country
+- 🔠 **A+ / A−** buttons to change the text size, for older readers and children who need larger text
+- 🌗 Clear text contrast on light and dark backgrounds
+- 📱 A layout that works on a phone, so it can be used like a mobile app
 
 ## 🧰 Tech stack
 
