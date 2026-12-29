@@ -8,6 +8,18 @@
 
 </div>
 
+## 📸 Screenshots
+
+![Iqra Academy home page](docs/screenshots/home.jpg)
+
+| All 114 surahs | Read a surah | Listen to a surah |
+| :---: | :---: | :---: |
+| ![Quran page with search and filter](docs/screenshots/quran.jpg) | ![Surah text with numbered ayahs and text size buttons](docs/screenshots/surah.jpg) | ![Recitation player and reciter card](docs/screenshots/listen.jpg) |
+
+**On a phone:** home, the dropdown menu, reading and listening
+
+![Four phone screens of Iqra Academy](docs/screenshots/mobile.jpg)
+
 ## 🎯 The problem
 
 Finding a trusted Quran teacher online is slow and risky, especially for busy parents, adults who start late and non-Arabic speakers.
