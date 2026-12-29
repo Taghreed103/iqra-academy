@@ -20,20 +20,25 @@ function Logo() {
   return (
     <Link to="/" className="flex items-center gap-3.5 font-bold" aria-label={t('brand')}>
       <img src="./img/3d-mushaf.webp" alt="" width="44" height="44" className="size-11 drop-shadow" />
-      <span className="flex flex-col gap-2.5 leading-none"><span className="block text-[17px] text-white">{t('brand')}</span><span className="block text-[10px] tracking-[.2em] text-gold">{t('brandSub')}</span></span>
+      <span className="flex flex-col gap-2.5 leading-none"><span className="block text-[17px] text-white">{t('brand')}</span><span className="block whitespace-nowrap text-[10px] tracking-[.12em] text-gold rtl:tracking-[.2em]">{t('brandSub')}</span></span>
     </Link>
   )
 }
 
-function AdminBell({ pill }) {
-  const { L, isAr } = usePrefs()
+// Today's bookings + pending change requests (admin only). Shared by the desktop bell and the mobile menu.
+function useAdminNotifs() {
   const admin = useAdmin()
-  const [open, setOpen] = useState(false)
-  const [all, setAll] = useState([]); const [, setTick] = useState(0)
-  const [chg, setChg] = useState([])
+  const [all, setAll] = useState([]); const [chg, setChg] = useState([])
   useEffect(() => { if (!admin) return; const f = () => { listRequests().then(setAll).catch(() => {}); listChanges().then((c) => setChg(c.filter((x) => x.status === 'pending'))) }; f(); const off = onRequestsChange(f), off2 = onTableChange('change_requests', f); const id = setInterval(f, 30000); return () => { off(); off2(); clearInterval(id) } }, [admin])
-  if (!admin) return null
   const items = all.filter((r) => isToday(r.created_at)); const s = seen(); const unread = items.filter((x) => !s.has(x.id)).length + chg.length
+  return { admin, items, chg, s, unread }
+}
+
+function AdminBell({ pill, notifs }) {
+  const { L } = usePrefs()
+  const { admin, items, chg, s, unread } = notifs
+  const [open, setOpen] = useState(false); const [, setTick] = useState(0)
+  if (!admin) return null
   const toggle = () => { if (open) markSeen(items.map((x) => x.id)); setOpen(!open); setTick((x) => x + 1) }
   return (
     <div className="relative">
@@ -71,7 +76,7 @@ function AccountMenu({ pill }) {
     <div className="relative" data-acct>
       <button type="button" onClick={() => setOpen(!open)} aria-haspopup="menu" aria-expanded={open} aria-label={me ? L({ ar: 'قايمة الحساب', en: 'Account menu' }) : undefined} className={`${pill} !flex items-center gap-1.5 ${me ? 'ps-1 pe-3' : 'px-3'} text-[13px] font-bold`}>
         {me ? <img src={img(me.avatar)} alt="" width="32" height="32" className="size-8 rounded-full bg-mint" /> : <UserIco />}
-        {!me && <span>{L({ ar: 'دخول', en: 'Sign in' })}</span>}
+        {!me && <span className="whitespace-nowrap">{L({ ar: 'دخول', en: 'Sign in' })}</span>}
         <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" className={`transition ${open ? 'rotate-180' : ''}`} aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
       </button>
       <AnimatePresence>{open && <motion.div role="menu" initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} className="absolute end-0 top-12 z-50 w-64 rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-2 text-[var(--ink)] shadow-2xl">
@@ -90,9 +95,38 @@ function AccountMenu({ pill }) {
     </div>)
 }
 
+const Badge = ({ n, className = '' }) => n > 0 ? <span className={`grid h-5 min-w-5 place-items-center rounded-full px-1 text-[11px] font-black ${className}`}>{n > 99 ? '99+' : n}</span> : null
+
+// Phones and tablets: one button opens this dropdown with every header action and page link.
+function MobileMenu({ onClose, notifs }) {
+  const { t, L, toggleLang, toggleDark, dark } = usePrefs()
+  const favs = useFavs(); const me = useStudent()
+  useEffect(() => { const f = (e) => e.key === 'Escape' && onClose(); addEventListener('keydown', f); return () => removeEventListener('keydown', f) }, [onClose])
+  const tile = 'relative flex min-h-20 min-w-0 flex-col items-center justify-center gap-1.5 rounded-2xl border border-white/15 bg-white/5 px-2 py-3 text-center text-[13px] font-bold leading-tight text-white transition hover:bg-white/15'
+  const count = 'absolute top-2 end-2'
+  return (
+    <>
+      <motion.div className="fixed inset-0 z-40 bg-black/50 xl:hidden" onClick={onClose} aria-hidden="true" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} />
+      <motion.div id="mobile-menu" role="dialog" aria-label={t('menu')} className="absolute inset-x-3 top-full z-50 mt-2 max-h-[calc(100dvh-7rem)] overflow-y-auto overscroll-contain rounded-3xl border border-white/15 bg-deep p-3 shadow-2xl sm:start-auto sm:end-6 sm:w-96 xl:hidden" initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={{ duration: 0.2 }}>
+        <div className="grid grid-cols-2 gap-2">
+          {notifs.admin && <Link to="/notifications" onClick={onClose} className={tile}><Bell size={20} />{L({ ar: 'الإشعارات', en: 'Notifications' })}<Badge n={notifs.unread} className={`${count} bg-red-600 text-white`} /></Link>}
+          <Link to="/favorites" onClick={onClose} className={tile}><HeartIco fill={favs.length > 0} />{L({ ar: 'المفضلة', en: 'Favourites' })}<Badge n={favs.length} className={`${count} bg-gold text-deep`} /></Link>
+          <Link to={me ? '/account' : '/account?mode=in'} onClick={onClose} className={tile}>{me ? <img src={img(me.avatar)} alt="" width="24" height="24" className="size-6 rounded-full bg-mint" /> : <UserIco />}{me ? L({ ar: 'حسابي وحجوزاتي', en: 'My account' }) : L({ ar: 'تسجيل دخول', en: 'Sign in' })}</Link>
+          <button type="button" onClick={toggleLang} className={tile} aria-label={t('langLabel')}><Globe size={20} />{t('lang')}</button>
+          <button type="button" onClick={toggleDark} className={`${tile} ${notifs.admin ? 'col-span-2 !min-h-12 !flex-row' : ''}`} aria-pressed={dark}>{dark ? <Sun size={20} /> : <Moon size={20} />}{dark ? t('light') : t('dark')}</button>
+        </div>
+        <nav aria-label="Mobile"><ul className="mt-3 border-t border-white/15 pt-2">
+          {links.map(([to, k]) => <li key={to}><NavLink to={to} end onClick={onClose} className={({ isActive }) => `flex min-h-12 items-center rounded-xl px-4 text-base font-bold transition hover:bg-white/10 ${isActive ? 'bg-white/10 text-gold' : 'text-white'}`}>{t(k)}</NavLink></li>)}
+        </ul></nav>
+        <Link to="/book" onClick={onClose} className="btn btn-cta mt-3 w-full">{t('book')}</Link>
+      </motion.div>
+    </>)
+}
+
 export function Header() {
-  const { t, toggleLang, toggleDark, dark } = usePrefs()
+  const { t, L, toggleLang, toggleDark, dark } = usePrefs()
   const [open, setOpen] = useState(false)
+  const notifs = useAdminNotifs()
   const [scrolled, setScrolled] = useState(false)
   const loc = useLocation()
   useEffect(() => setOpen(false), [loc.pathname])
@@ -103,10 +137,10 @@ export function Header() {
   return (
     <>
       <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:start-3 focus:z-[100] btn btn-cta">{t('skip')}</a>
-      <div className="bg-[var(--surface)] text-xs muted border-b border-[var(--line)]"><div className="wrap flex justify-between py-2"><span>{t('topbar')}</span><span aria-hidden="true">★★★★★ 4.9</span></div></div>
+      <div className="bg-[var(--surface)] text-xs muted border-b border-[var(--line)]"><div className="wrap flex justify-between py-2"><span>{t('topbar')}</span><span aria-hidden="true" className="hidden whitespace-nowrap min-[420px]:inline">★★★★★ 4.9</span></div></div>
       <header className={`sticky top-0 z-50 bg-deep transition-shadow ${scrolled ? 'shadow-[0_12px_30px_-12px_rgba(0,0,0,.5)]' : ''}`}>
         <motion.div style={{ scaleX: progress }} className="absolute bottom-0 inset-x-0 h-[3px] origin-[var(--o)] bg-gradient-to-r from-brand-300 to-gold [--o:left] rtl:[--o:right]" aria-hidden="true" />
-        <div className="wrap flex h-20 items-center justify-between gap-4">
+        <div className="wrap relative z-[45] flex h-20 items-center justify-between gap-4 bg-deep xl:bg-transparent">
           <Logo />
           <nav aria-label="Main" className="hidden xl:block">
             <ul className="flex items-center gap-1">
@@ -117,36 +151,25 @@ export function Header() {
               ))}
             </ul>
           </nav>
-          <div className="flex items-center gap-2">
+          <div className="hidden items-center gap-2 xl:flex">
             <button onClick={toggleLang} className={`${pill} !flex items-center gap-1.5 px-3 text-[13px] font-bold`} aria-label={t('langLabel')}><Globe size={17} />{t('lang')}</button>
-            <AdminBell pill={pill} />
+            <AdminBell pill={pill} notifs={notifs} />
             <FavBtn pill={pill} />
             <AccountMenu pill={pill} />
             <button onClick={toggleDark} className={`${pill} w-10`} aria-label={dark ? t('light') : t('dark')} aria-pressed={dark}>
               <AnimatePresence mode="wait" initial={false}><motion.span key={dark ? 's' : 'm'} initial={{ rotate: -90, scale: 0.4, opacity: 0 }} animate={{ rotate: 0, scale: 1, opacity: 1 }} exit={{ rotate: 90, scale: 0.4, opacity: 0 }} transition={{ duration: 0.35 }}>{dark ? <Sun size={18} /> : <Moon size={18} />}</motion.span></AnimatePresence>
             </button>
-            <div className="hidden sm:block sm:ms-8 sm:border-s sm:border-white/20 sm:ps-8"><Link to="/book" className="btn btn-cta h-11 whitespace-nowrap [animation:none]">{t('book')}</Link></div>
-            <button className={`${pill} w-10 xl:hidden`} onClick={() => setOpen(true)} aria-label={t('menu')} aria-expanded={open}><Menu /></button>
+            <div className="ms-2 border-s border-white/20 ps-4 2xl:ms-8 2xl:ps-8"><Link to="/book" className="btn btn-cta h-11 whitespace-nowrap [animation:none]">{t('book')}</Link></div>
+          </div>
+          <div className="flex shrink-0 items-center gap-3 xl:hidden">
+            <Link to="/book" className="btn btn-cta hidden h-11 whitespace-nowrap [animation:none] sm:inline-flex">{t('book')}</Link>
+            <button type="button" className={`${pill} relative size-11`} onClick={() => setOpen(!open)} aria-label={open ? t('close') : notifs.unread > 0 ? L({ ar: `القايمة، ${notifs.unread} إشعار جديد`, en: `Menu, ${notifs.unread} new notifications` }) : t('menu')} aria-expanded={open} aria-controls="mobile-menu">
+              {open ? <X /> : <Menu />}{!open && <Badge n={notifs.unread} className="absolute -top-1 -end-1 bg-red-600 text-white ring-2 ring-night" />}
+            </button>
           </div>
         </div>
+        <AnimatePresence>{open && <MobileMenu key="m" onClose={() => setOpen(false)} notifs={notifs} />}</AnimatePresence>
       </header>
-      <AnimatePresence>
-        {open && (
-          <motion.div className="fixed inset-0 z-[60] overflow-auto bg-deep/97 backdrop-blur xl:hidden" role="dialog" aria-modal="true" aria-label={t('menu')} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
-            <div className="wrap flex h-20 items-center justify-between"><Logo /><button className={`${pill} w-10`} onClick={() => setOpen(false)} aria-label={t('close')} autoFocus><X /></button></div>
-            <ul className="wrap mt-6 space-y-2">
-              {links.map(([to, k], i) => (
-                <motion.li key={to} initial={{ opacity: 0, x: 30 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.05 * i }}>
-                  <NavLink to={to} end className="block rounded-2xl px-4 py-4 text-2xl font-bold text-white hover:bg-white/10">{t(k)}</NavLink>
-                </motion.li>
-              ))}
-              <li><NavLink to="/favorites" className="block rounded-2xl px-4 py-4 text-2xl font-bold text-white hover:bg-white/10">❤️ {t('favs')}</NavLink></li>
-              <li><NavLink to="/account" className="block rounded-2xl px-4 py-4 text-2xl font-bold text-white hover:bg-white/10">👤 {t('account')}</NavLink></li>
-              <li className="pt-4"><Link to="/book" className="btn btn-cta w-full">{t('book')}</Link></li>
-            </ul>
-          </motion.div>
-        )}
-      </AnimatePresence>
     </>
   )
 }
@@ -155,7 +178,7 @@ export function Footer() {
   const { t } = usePrefs()
   return (
     <footer className="bg-deep text-white/85 pattern">
-      <div className="wrap grid gap-10 py-16 md:grid-cols-4">
+      <div className="wrap grid gap-10 py-16 sm:grid-cols-2 lg:grid-cols-4">
         <div className="space-y-4"><Logo /><p className="text-sm text-white/75">{t('footerAbout')}</p></div>
         <nav aria-label={t('quick')}><h2 className="mb-4 font-bold text-white">{t('quick')}</h2><ul className="space-y-2.5 text-sm">{links.slice(0, 4).map(([to, k]) => <li key={to}><Link className="hover:text-gold" to={to}>{t(k)}</Link></li>)}</ul></nav>
         <nav aria-label={t('academy')}><h2 className="mb-4 font-bold text-white">{t('academy')}</h2><ul className="space-y-2.5 text-sm">{links.slice(4).map(([to, k]) => <li key={to}><Link className="hover:text-gold" to={to}>{t(k)}</Link></li>)}<li><Link className="hover:text-gold" to="/book">{t('book')}</Link></li><li><Link className="hover:text-gold" to="/contact">{t('contact')}</Link></li><li><Link className="hover:text-gold" to="/account">{t('account')}</Link></li><li><Link className="hover:text-gold" to="/policies">Policies</Link></li></ul></nav>
@@ -169,7 +192,7 @@ export function Footer() {
 export function FloatingWhatsApp() {
   return (
     <motion.a href="https://wa.me/201021012724" target="_blank" rel="noopener noreferrer" aria-label="WhatsApp"
-      className="fixed bottom-6 end-6 z-40 grid size-14 place-items-center rounded-full bg-[#25D366] text-white shadow-xl"
+      className="fixed bottom-4 end-4 z-40 grid size-12 sm:bottom-6 sm:end-6 sm:size-14 place-items-center rounded-full bg-[#25D366] text-white shadow-xl"
       initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ delay: 1, type: 'spring' }} whileHover={{ scale: 1.08 }} whileTap={{ scale: 0.92 }}>
       <span className="absolute inset-0 animate-ping rounded-full bg-[#25D366] opacity-30" aria-hidden="true" /><Whats />
     </motion.a>

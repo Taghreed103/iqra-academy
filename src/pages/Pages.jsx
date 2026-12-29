@@ -89,7 +89,7 @@ export function TeacherProfile() {
   const x = teachers.find((k) => k.id === id) || teachers[0]
   return (
     <section className="wrap grid gap-10 py-16 lg:grid-cols-[1fr_380px]">
-      <div className="space-y-8">
+      <div className="min-w-0 space-y-8">
         <Reveal className="card flex flex-col gap-6 p-6 sm:flex-row">
           <img src={img(x.photo)} alt={L(x.name)} width="288" height="288" className="size-44 rounded-3xl bg-mint object-cover" />
           <div className="space-y-3"><span className="eyebrow">{L({ ar: 'مجاز بالسند', en: 'Certified with sanad' })}</span><h1 className="text-3xl font-black">{L(x.name)}</h1><p className="muted">{L(x.role)}</p><div className="flex flex-wrap items-center gap-4 text-sm"><span className="flex items-center gap-1"><Stars /><b>{x.rating}</b> ({x.reviews} {t('reviews')})</span><span>{x.students} {t('students')}</span><span>{x.years} {t('years')}</span></div></div>
