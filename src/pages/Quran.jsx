@@ -57,7 +57,7 @@ export function QuranIndex() {
           <li key={s.number}><Link to={`/quran/${s.number}`} className="group card flex items-center gap-4 p-4 transition duration-200 hover:-translate-y-0.5 hover:border-brand hover:bg-brand hover:text-white hover:shadow-lg focus-visible:bg-brand focus-visible:text-white">
             <span className="relative grid size-12 shrink-0 place-items-center font-black text-[var(--link)] group-hover:text-white"><svg viewBox="0 0 48 48" className="absolute inset-0 size-full" aria-hidden="true"><path d="M24 2l6.4 6.6 9.2.1.1 9.2L46 24l-6.3 6.1-.1 9.5-9.2.1L24 46l-6.4-6.3-9.2-.1-.1-9.5L2 24l6.3-6.1.1-9.2 9.2-.1z" fill="none" stroke="currentColor" strokeWidth="1.6" /></svg><span className="relative text-sm">{isAr ? arNum(s.number) : s.number}</span></span>
             <span className="min-w-0 flex-1"><b className="block truncate text-sm">{s.englishName}</b><span className="muted block truncate text-xs group-hover:text-white/80">{s.englishNameTranslation}</span></span>
-            <span className="text-end"><b className="block text-xl leading-tight" style={NF}>{cleanName(s.name)}</b><span className="muted text-[11px] group-hover:text-white/80">{s.revelationType === 'Meccan' ? L({ ar: 'مكية', en: 'Meccan' }) : L({ ar: 'مدنية', en: 'Medinan' })} · {s.numberOfAyahs} {L({ ar: ayahWord(s.numberOfAyahs), en: 'ayahs' })}</span></span>
+            <span className="text-end"><b className="block text-xl leading-[1.9]" style={NF}>{cleanName(s.name)}</b><span className="muted text-[11px] group-hover:text-white/80">{s.revelationType === 'Meccan' ? L({ ar: 'مكية', en: 'Meccan' }) : L({ ar: 'مدنية', en: 'Medinan' })} · {s.numberOfAyahs} {L({ ar: ayahWord(s.numberOfAyahs), en: 'ayahs' })}</span></span>
           </Link></li>))}</ol>}
       {list && !shown.length && <p className="muted card mt-8 p-8 text-center">{L({ ar: 'مفيش سورة بالاسم ده', en: 'No surah matches' })}</p>}
     </section>)
@@ -136,7 +136,7 @@ function Portrait({ r, L, surah, fav, onFav }) {
           </div>
           <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 to-transparent p-5 pt-16 text-center">
             <span className="text-xs font-bold text-gold">{L({ ar: 'القارئ', en: 'Reciter' })}</span>
-            <h2 className="mt-1 text-2xl leading-tight" style={NF}>{r.ar}</h2>
+            <h2 className="mt-1 text-2xl leading-[1.8]" style={NF}>{r.ar}</h2>
             <p className="text-xs text-white/70">{r.en}</p>
           </div>
         </div>
@@ -193,7 +193,7 @@ function Player({ src, title, sub, onEnded, L, disabled }) {
         <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,#0E5E43_0%,#04261B_60%,#010D09_100%)]" />
         <svg className="absolute inset-0 size-full opacity-[.07]" aria-hidden="true"><defs><pattern id="pp" width="70" height="70" patternUnits="userSpaceOnUse"><path d="M35 5l9 21 21 9-21 9-9 21-9-21-21-9 21-9z" fill="none" stroke="#E8C468" /></pattern></defs><rect width="100%" height="100%" fill="url(#pp)" /></svg>
         <img src="./img/3d-mushaf.webp" alt="" className={`absolute left-1/2 top-[14%] w-[22%] -translate-x-1/2 drop-shadow-2xl transition duration-700 ${st.playing ? 'scale-105' : ''}`} />
-        <div className="absolute inset-x-0 bottom-[16%] text-center" dir="rtl"><p className="text-[clamp(1.6rem,5vw,3.2rem)] leading-tight text-gold" style={NF}>{title}</p><p className="mt-1 text-[clamp(.8rem,1.8vw,1.1rem)] text-white/80">{sub}</p></div>
+        <div className="absolute inset-x-0 bottom-[16%] text-center" dir="rtl"><p className="text-[clamp(1.6rem,4.4vw,2.8rem)] leading-[1.9] text-gold" style={NF}>{title}</p><p className="text-[clamp(.8rem,1.8vw,1.1rem)] text-white/80">{sub}</p></div>
         {st.playing && <div className="absolute bottom-[8%] left-1/2 flex h-6 -translate-x-1/2 items-end gap-1" aria-hidden="true">{[0, 1, 2, 3, 4, 5, 6].map((i) => <span key={i} className="w-1 rounded bg-gold/80" style={{ height: '100%', animation: `eq 1s ${i * 0.12}s ease-in-out infinite alternate` }} />)}</div>}
       </button>
       {/* big center play (YouTube style) */}
@@ -289,7 +289,7 @@ export function Favorites() {
           <li key={f.surah + f.reciter} className="group overflow-hidden rounded-3xl bg-[#0B1512] text-white shadow-lg transition hover:-translate-y-1">
             <div className="relative p-6" style={{ background: `radial-gradient(ellipse at 80% 0%, hsl(${(r.hue + 150) % 360} 35% 28%), transparent 60%)` }}>
               <div className="flex items-start gap-4"><img src={`./img/reciters/${r.id}.webp`} alt={L({ ar: r.ar, en: r.en })} width="56" height="56" loading="lazy" className="size-14 shrink-0 rounded-full border-2 border-gold object-cover" />
-                <div className="min-w-0 flex-1"><p className="text-3xl leading-tight text-gold" style={NF}>{s ? `سورة ${cleanName(s.name)}` : `#${f.surah}`}</p><p className="mt-1 text-sm font-bold">{L({ ar: r.ar, en: r.en })}</p></div>
+                <div className="min-w-0 flex-1"><p className="text-3xl leading-[1.8] text-gold" style={NF}>{s ? `سورة ${cleanName(s.name)}` : `#${f.surah}`}</p><p className="mt-1 text-sm font-bold">{L({ ar: r.ar, en: r.en })}</p></div>
                 <button type="button" onClick={() => toggleFav(f.surah, f.reciter)} className="text-xl" aria-label={L({ ar: 'شيل من المفضلة', en: 'Remove' })} title={L({ ar: 'شيل من المفضلة', en: 'Remove' })}>❤️</button></div>
               <p className="mt-4 text-xs text-white/60">{s && `${s.englishName} · ${s.numberOfAyahs} ${L({ ar: ayahWord(s.numberOfAyahs), en: 'ayahs' })} · `}{L({ ar: 'اتحفظت ', en: 'Saved ' })}{new Date(f.created_at).toLocaleDateString(isAr ? 'ar-EG' : 'en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}</p>
               <div className="mt-5 flex gap-2"><Link to={`/quran/${f.surah}/listen?r=${f.reciter}`} className="btn btn-cta flex-1">▶ {L({ ar: 'استمع', en: 'Listen' })}</Link><Link to={`/quran/${f.surah}`} className="btn border border-white/20 text-white hover:bg-white/10">📖</Link></div>
