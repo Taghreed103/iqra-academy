@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Link, useSearchParams } from 'react-router'
 import { usePrefs } from '../lib/prefs'
@@ -196,33 +196,117 @@ function ChangesPanel() {
   </div>
 }
 
-const reportText = (x, r, isAr) => [
-  isAr ? `السلام عليكم، تقرير حصة ${r.name} (${x.session_date}) من أكاديمية اقرأ:` : `Assalamu alaikum, ${r.name}'s session report (${x.session_date}) from Iqra Academy:`,
-  x.attended ? (isAr ? 'الحضور: حضر' : 'Attendance: attended') : (isAr ? 'الحضور: غاب' : 'Attendance: absent'),
+const dayText = (d, isAr) => new Date(`${d}T12:00`).toLocaleDateString(isAr ? 'ar-EG' : 'en-GB', { weekday: 'long', day: 'numeric', month: 'long' })
+const reportText = (x, r, isAr) => (x.attended ? [
+  isAr ? `السلام عليكم ورحمة الله،\nده تقرير حصة ${r.name} يوم ${dayText(x.session_date, true)} من أكاديمية اقرأ:\n` : `Assalamu alaikum,\nHere is ${r.name}'s session report for ${dayText(x.session_date, false)} from Iqra Academy:\n`,
   x.memorised && `${isAr ? 'حفظ جديد' : 'Memorised'}: ${x.memorised}`, x.revised && `${isAr ? 'مراجعة' : 'Revised'}: ${x.revised}`,
-  x.homework && `${isAr ? 'المطلوب للمرة الجاية' : 'For next time'}: ${x.homework}`, x.stars && `${isAr ? 'التقييم' : 'Rating'}: ${x.stars}/5`, x.note].filter(Boolean).join('\n')
+  x.homework && `${isAr ? 'المطلوب للمرة الجاية' : 'For next time'}: ${x.homework}`, x.stars && `${isAr ? 'التقييم' : 'Rating'}: ${x.stars}/5`, x.note && `\n${x.note}`,
+] : [
+  isAr ? `السلام عليكم ورحمة الله،\nحابين نبلّغ حضرتك بغياب ${r.name} عن حصة القرآن يوم ${dayText(x.session_date, true)}.\n` : `Assalamu alaikum,\nWe would like to let you know that ${r.name} missed the Quran session on ${dayText(x.session_date, false)}.\n`,
+  x.note && `${x.note}\n`,
+  isAr ? 'نتمنى يكون خير. ابعتولنا الميعاد المناسب ليكم.\nأكاديمية اقرأ' : 'We hope all is well. Please send us a time that suits you.\nIqra Academy',
+]).filter(Boolean).join('\n')
+const ABSENT = [['none', { ar: 'من غير إبلاغ', en: 'No notice' }, { ar: 'ما وصلناش إبلاغ قبل الحصة.', en: 'We did not get a notice before the session.' }],
+  ['excused', { ar: 'اعتذر قبلها', en: 'Told us before' }, { ar: 'وصلنا الاعتذار قبل الحصة، شكرًا لإبلاغنا.', en: 'We got your message before the session, thank you.' }],
+  ['urgent', { ar: 'ظرف طارئ', en: 'Emergency' }, { ar: 'الغياب كان لظرف طارئ.', en: 'The absence was due to an emergency.' }]]
+const hasContent = (x) => !x.attended || !!(x.memorised || x.revised || x.homework || x.note)
+
+/** A text box that grows with its text, so nothing is ever cut off. */
+function GrowingText({ id, value, onChange, error, max, placeholder, rows = 2 }) {
+  const ref = useRef(null)
+  useEffect(() => { const el = ref.current; if (el) { el.style.height = 'auto'; el.style.height = `${el.scrollHeight + 4}px` } }, [value])
+  return <textarea ref={ref} id={id} rows={rows} maxLength={max} dir="auto" placeholder={placeholder} value={value} onChange={(e) => onChange(e.target.value)} aria-invalid={!!error} aria-describedby={error ? `${id}-e` : undefined}
+    className={`field block resize-none overflow-hidden !py-3 leading-relaxed ${error ? '!border-2 !border-red-600' : ''}`} />
+}
+
 function ReportModal({ r, onClose }) {
   const { L, isAr } = usePrefs()
-  const blank = { session_date: new Date().toLocaleDateString('en-CA'), attended: true, memorised: '', revised: '', homework: '', note: '', stars: 5 }
-  const [f, setF] = useState(blank); const [list, setList] = useState([]); const [msg, setMsg] = useState(''); const [busy, setBusy] = useState(false)
+  const day = new Date().toLocaleDateString('en-CA')
+  const blank = { session_date: day, attended: true, memorised: '', revised: '', homework: '', note: '', stars: 0, reason: '', makeup: '' }
+  const [f, setF] = useState(blank); const [list, setList] = useState([]); const [err, setErr] = useState({}); const [msg, setMsg] = useState(null); const [busy, setBusy] = useState(false)
+  const body = useRef(null)
   const load = () => listReports([r.id]).then(setList)
   useEffect(() => { load() }, [r.id])
-  const save = async (e) => { e.preventDefault(); setBusy(true); try { await addReport({ request_id: r.id, ...f, memorised: f.memorised.trim() || null, revised: f.revised.trim() || null, homework: f.homework.trim() || null, note: f.note.trim() || null }); setF(blank); setMsg(L({ ar: 'اتحفظ. ابعته لولي الأمر من الزرار اللي تحت.', en: 'Saved. Send it to the parent with the button below.' })); load() } catch { setMsg(L({ ar: 'التقرير ما اتحفظش. جرّب تاني.', en: 'The report was not saved. Try again.' })) } setBusy(false) }
-  const inp = (k, l, max = 300) => <div><label htmlFor={'r-' + k} className="mb-1 block text-sm font-bold">{L(l)}</label><input id={'r-' + k} maxLength={max} className="field" value={f[k]} onChange={(e) => setF({ ...f, [k]: e.target.value })} /></div>
-  return createPortal(<div className="fixed inset-0 z-[90] overflow-y-auto bg-black/50 p-4" role="dialog" aria-modal="true" aria-labelledby="r-t" onClick={(e) => e.target === e.currentTarget && onClose()}>
-    <div className="card mx-auto my-6 w-full max-w-lg p-6">
-      <div className="flex items-start justify-between gap-4"><div><h2 id="r-t" className="text-xl font-black">{L({ ar: 'تقرير الحصة', en: 'Session report' })}</h2><p className="muted text-sm">{r.name} · {r.ref}</p></div><button type="button" onClick={onClose} className="btn btn-ghost !h-10 !px-4">{L({ ar: 'إغلاق', en: 'Close' })}</button></div>
-      <form onSubmit={save} className="mt-5 space-y-4">
-        <div className="grid gap-4 sm:grid-cols-2"><div><label htmlFor="r-d" className="mb-1 block text-sm font-bold">{L({ ar: 'يوم الحصة', en: 'Session date' })}</label><input id="r-d" type="date" required className="field" value={f.session_date} onChange={(e) => setF({ ...f, session_date: e.target.value })} /></div>
-          <fieldset><legend className="mb-1 text-sm font-bold">{L({ ar: 'الحضور', en: 'Attendance' })}</legend><div className="grid grid-cols-2 gap-2">{[[true, { ar: 'حضر', en: 'Attended' }], [false, { ar: 'غاب', en: 'Absent' }]].map(([k, l]) => <button key={String(k)} type="button" aria-pressed={f.attended === k} onClick={() => setF({ ...f, attended: k })} className={`h-12 rounded-xl border-2 font-bold ${f.attended === k ? 'border-brand bg-brand text-white' : 'border-[var(--line)]'}`}>{L(l)}</button>)}</div></fieldset></div>
-        {inp('memorised', { ar: 'حفظ جديد (مثال: النبأ من 1 لـ 10)', en: "Memorised (e.g. An-Naba 1-10)" })}{inp('revised', { ar: 'مراجعة', en: 'Revised' })}{inp('homework', { ar: 'المطلوب للمرة الجاية', en: 'For next time' })}
-        <fieldset><legend className="mb-1 text-sm font-bold">{L({ ar: 'تقييم الحصة', en: 'Session rating' })}</legend><div className="flex gap-1" dir="ltr">{[1, 2, 3, 4, 5].map((n) => <button key={n} type="button" aria-label={`${n}/5`} aria-pressed={f.stars === n} onClick={() => setF({ ...f, stars: n })} className={`grid size-11 place-items-center text-3xl leading-none ${n <= f.stars ? 'text-cta dark:text-gold' : 'text-[var(--line)]'}`}>★</button>)}</div></fieldset>
-        {inp('note', { ar: 'كلمة تشجيع أو ملاحظة', en: 'Encouragement or note' }, 600)}
-        {msg && <p className="text-sm font-bold text-[var(--link)]" role="status">{msg}</p>}
-        <button className="btn btn-cta w-full" disabled={busy}>{L({ ar: 'احفظ التقرير', en: 'Save report' })}</button>
-      </form>
-      {list.length > 0 && <div className="mt-6 border-t border-[var(--line)] pt-5"><h3 className="font-bold">{L({ ar: 'التقارير اللي اتكتبت', en: 'Previous reports' })}</h3><ul className="mt-2 divide-y divide-[var(--line)]">{list.map((x) => <li key={x.id} className="flex flex-wrap items-center gap-3 py-3 text-sm"><span className="min-w-0 flex-1"><b>{x.session_date}</b><span className="muted block [overflow-wrap:anywhere]">{x.memorised || x.revised || x.note || '—'}</span></span><a href={waLink(r.phone, reportText(x, r, isAr))} target="_blank" rel="noopener noreferrer" className="btn btn-ghost !h-10 !px-4">{L({ ar: 'ابعته على واتساب', en: 'Send on WhatsApp' })}</a></li>)}</ul></div>}
-    </div></div>, document.body)
+  const dirty = JSON.stringify(f) !== JSON.stringify(blank)
+  // the page behind stays still; only the window itself scrolls
+  useEffect(() => { const o = document.body.style.overflow; document.body.style.overflow = 'hidden'; return () => { document.body.style.overflow = o } }, [])
+  useEffect(() => { const k = (e) => { if (e.key === 'Escape' && !dirty) onClose() }; window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k) }, [dirty, onClose])
+  const set = (patch, ...clear) => { setF((x) => ({ ...x, ...patch })); setMsg(null); setErr((e) => { const n = { ...e }; clear.forEach((k) => delete n[k]); return n }) }
+
+  const build = () => {
+    const base = { request_id: r.id, session_date: f.session_date, attended: f.attended }
+    if (f.attended) return { ...base, memorised: f.memorised.trim() || null, revised: f.revised.trim() || null, homework: f.homework.trim() || null, note: f.note.trim() || null, stars: f.stars || null }
+    const why = ABSENT.find(([k]) => k === f.reason)
+    const when = f.makeup && new Date(f.makeup).toLocaleString(isAr ? 'ar-EG' : 'en-GB', { weekday: 'long', day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit' })
+    return { ...base, memorised: null, revised: null, homework: null, stars: null, note: [why && L(why[2]), when && `${L({ ar: 'ميعاد مقترح للحصة البديلة', en: 'Suggested make-up session' })}: ${when}`, f.note.trim()].filter(Boolean).join('\n') || null }
+  }
+  const validate = () => {
+    const e = {}
+    if (!f.session_date) e.session_date = L({ ar: 'اختار يوم الحصة', en: 'Choose the session date' })
+    else if (f.session_date > day) e.session_date = L({ ar: 'اليوم ده لسه ما جاش', en: 'This date is in the future' })
+    if (f.attended) {
+      if (!f.memorised.trim() && !f.revised.trim()) e.memorised = e.revised = L({ ar: 'لازم تكتب الحفظ الجديد أو المراجعة', en: 'Write what was memorised or revised' })
+      if (!f.homework.trim()) e.homework = L({ ar: 'لازم تكتب المطلوب للمرة الجاية', en: 'Write what to prepare for next time' })
+      if (!f.stars) e.stars = L({ ar: 'لازم تختار التقييم', en: 'Choose a rating' })
+    } else if (!f.reason) e.reason = L({ ar: 'لازم تختار حالة الغياب', en: 'Choose the type of absence' })
+    setErr(e)
+    const first = ['session_date', 'memorised', 'homework', 'stars', 'reason'].find((k) => e[k])
+    if (first) { setMsg({ bad: true, t: L({ ar: 'كمّل الخانات اللي بالأحمر الأول', en: 'Complete the fields in red first' }) }); const el = body.current?.querySelector(`[data-k="${first}"]`); el?.scrollIntoView({ block: 'center', behavior: 'smooth' }); el?.querySelector('textarea,input,button')?.focus({ preventScroll: true }) }
+    return !first
+  }
+  const save = async (send) => {
+    if (busy || !validate()) return
+    const x = build()
+    const tab = send ? window.open('', '_blank') : null // opened on the click itself, so the browser does not block it
+    if (tab) tab.opener = null
+    setBusy(true)
+    try {
+      await addReport(x); await load(); setF(blank); setErr({})
+      if (tab) tab.location.href = waLink(r.phone, reportText(x, r, isAr))
+      setMsg({ t: !send ? L({ ar: 'التقرير اتحفظ.', en: 'Report saved.' }) : tab ? L({ ar: 'التقرير اتحفظ، والرسالة جاهزة في واتساب. دوس إرسال هناك.', en: 'Report saved. The message is ready in WhatsApp, press send there.' }) : L({ ar: 'التقرير اتحفظ، بس المتصفح منع فتح واتساب. ابعته من «التقارير السابقة».', en: 'Report saved, but the browser blocked WhatsApp. Send it from "Previous reports".' }) })
+    } catch { tab?.close(); setMsg({ bad: true, t: L({ ar: 'التقرير ما اتحفظش. اتأكد من النت وجرّب تاني.', en: 'The report was not saved. Check your connection and try again.' }) }) }
+    setBusy(false)
+  }
+
+  const Err = (k) => err[k] && <p id={`r-${k}-e`} className="mt-1.5 text-sm font-bold text-red-700 dark:text-red-400">{err[k]}</p>
+  const opt = <span className="muted font-normal"> ({L({ ar: 'اختياري', en: 'optional' })})</span>
+  const text = (k, l, ph, clear = [k], optional = false, max = 300) => <div data-k={k}><label htmlFor={`r-${k}`} className="mb-1.5 block text-sm font-bold">{L(l)}{optional && opt}</label><GrowingText id={`r-${k}`} max={max} value={f[k]} error={err[k]} placeholder={ph && L(ph)} onChange={(v) => set({ [k]: v }, ...clear)} />{Err(k)}</div>
+  const pick = (on) => `min-h-12 rounded-xl border-2 px-3 font-bold transition ${on ? 'border-brand bg-brand text-white' : 'border-[var(--line)] hover:border-brand-300'}`
+  return createPortal(
+    <div className="fixed inset-0 z-[90] grid place-items-center bg-black/50 p-3 sm:p-6" role="dialog" aria-modal="true" aria-labelledby="r-t" onClick={(e) => e.target === e.currentTarget && !dirty && onClose()}>
+      <div className="card flex max-h-[calc(100dvh-1.5rem)] w-full max-w-3xl flex-col overflow-hidden !p-0 sm:max-h-[min(720px,calc(100dvh-3rem))]">
+        <header className="flex shrink-0 items-center justify-between gap-4 border-b border-[var(--line)] px-5 py-4 sm:px-7"><div className="min-w-0"><h2 id="r-t" className="text-xl font-black">{L({ ar: 'تقرير الحصة', en: 'Session report' })}</h2><p className="muted text-sm [overflow-wrap:anywhere]">{r.name} · {r.ref}</p></div><button type="button" onClick={onClose} className="btn btn-ghost !h-11 !px-4">{L({ ar: 'إغلاق', en: 'Close' })}</button></header>
+
+        <div ref={body} tabIndex={0} aria-label={L({ ar: 'بيانات التقرير', en: 'Report details' })} className="min-h-0 flex-1 space-y-5 overflow-y-auto overscroll-contain px-5 py-5 outline-none sm:px-7">
+          <div className="grid gap-5 sm:grid-cols-2">
+            <fieldset><legend className="mb-1.5 text-sm font-bold">{L({ ar: 'الحضور', en: 'Attendance' })}</legend><div className="grid grid-cols-2 gap-2">{[[true, { ar: 'حضر', en: 'Attended' }], [false, { ar: 'غاب', en: 'Absent' }]].map(([k, l]) => <button key={String(k)} type="button" aria-pressed={f.attended === k} onClick={() => { set({ attended: k }); setErr({}) }} className={pick(f.attended === k)}>{L(l)}</button>)}</div></fieldset>
+            <div data-k="session_date"><label htmlFor="r-session_date" className="mb-1.5 block text-sm font-bold">{L({ ar: 'يوم الحصة', en: 'Session date' })}</label><input id="r-session_date" type="date" max={day} aria-invalid={!!err.session_date} aria-describedby={err.session_date ? 'r-session_date-e' : undefined} className={`field ${err.session_date ? '!border-2 !border-red-600' : ''}`} value={f.session_date} onChange={(e) => set({ session_date: e.target.value }, 'session_date')} />{Err('session_date')}</div>
+          </div>
+
+          {f.attended ? <>
+            <div className="grid gap-5 sm:grid-cols-2">
+              {text('memorised', { ar: 'حفظ جديد', en: 'Memorised' }, { ar: 'مثال: سورة النبأ من آية 1 لآية 10', en: 'e.g. An-Naba, ayah 1 to 10' }, ['memorised', 'revised'])}
+              {text('revised', { ar: 'مراجعة', en: 'Revised' }, { ar: 'مثال: سورة الناس والفلق', en: 'e.g. An-Nas and Al-Falaq' }, ['memorised', 'revised'])}
+            </div>
+            {text('homework', { ar: 'المطلوب للمرة الجاية', en: 'For next time' }, { ar: 'مثال: حفظ النبأ من 11 لـ 20 ومراجعة أول 10 آيات', en: 'e.g. Memorise An-Naba 11 to 20 and revise the first 10' })}
+            <fieldset data-k="stars"><legend className="mb-1.5 text-sm font-bold">{L({ ar: 'تقييم الحصة', en: 'Session rating' })}</legend><div className={`inline-flex gap-1 rounded-xl border-2 px-2 ${err.stars ? 'border-red-600' : 'border-transparent'}`}>{[1, 2, 3, 4, 5].map((n) => <button key={n} type="button" aria-label={L({ ar: `${n} من 5`, en: `${n} out of 5` })} aria-pressed={f.stars === n} onClick={() => set({ stars: n }, 'stars')} className={`grid size-11 place-items-center text-3xl leading-none ${n <= f.stars ? 'text-cta dark:text-gold' : 'muted opacity-40'}`}>★</button>)}</div>{Err('stars')}</fieldset>
+            {text('note', { ar: 'كلمة تشجيع أو ملاحظة', en: 'Encouragement or note' }, null, ['note'], true, 400)}
+          </> : <>
+            <fieldset data-k="reason"><legend className="mb-1.5 text-sm font-bold">{L({ ar: 'حالة الغياب', en: 'Type of absence' })}</legend><div className={`grid gap-2 rounded-xl sm:grid-cols-3 ${err.reason ? 'p-2 ring-2 ring-red-600' : ''}`}>{ABSENT.map(([k, l]) => <button key={k} type="button" aria-pressed={f.reason === k} onClick={() => set({ reason: k }, 'reason')} className={pick(f.reason === k)}>{L(l)}</button>)}</div>{Err('reason')}</fieldset>
+            <div><label htmlFor="r-makeup" className="mb-1.5 block text-sm font-bold">{L({ ar: 'ميعاد مقترح للحصة البديلة', en: 'Suggested make-up session' })}{opt}</label><input id="r-makeup" type="datetime-local" min={`${day}T00:00`} className="field" value={f.makeup} onChange={(e) => set({ makeup: e.target.value })} /></div>
+            {text('note', { ar: 'رسالة إضافية لولي الأمر', en: 'Extra message to the parent' }, null, ['note'], true, 400)}
+            <div><h3 className="mb-1.5 text-sm font-bold">{L({ ar: 'الرسالة اللي هتوصل لولي الأمر', en: 'The message the parent will get' })}</h3><p dir="auto" className="whitespace-pre-line rounded-2xl bg-mint p-4 leading-relaxed text-deep [overflow-wrap:anywhere]">{reportText(build(), r, isAr)}</p></div>
+          </>}
+
+          {list.length > 0 && <div className="border-t border-[var(--line)] pt-5"><h3 className="font-bold">{L({ ar: 'التقارير السابقة', en: 'Previous reports' })}</h3><ul className="mt-2 divide-y divide-[var(--line)]">{list.map((x) => <li key={x.id} className="flex flex-wrap items-center gap-3 py-3 text-sm"><span className="min-w-0 flex-1 basis-56"><b>{dayText(x.session_date, isAr)} · {x.attended ? L({ ar: 'حضر', en: 'Attended' }) : L({ ar: 'غاب', en: 'Absent' })}</b><span className="muted block whitespace-pre-line [overflow-wrap:anywhere]">{[x.memorised, x.revised, x.homework].filter(Boolean).join(' · ') || x.note || L({ ar: 'تقرير فاضي', en: 'Empty report' })}</span></span>{hasContent(x) && <a href={waLink(r.phone, reportText(x, r, isAr))} target="_blank" rel="noopener noreferrer" className="btn btn-ghost !h-11 !px-4">{L({ ar: 'ابعته على واتساب', en: 'Send on WhatsApp' })}</a>}</li>)}</ul></div>}
+        </div>
+
+        <footer className="shrink-0 border-t border-[var(--line)] px-5 py-4 sm:px-7">
+          {msg && <p role={msg.bad ? 'alert' : 'status'} className={`mb-3 text-sm font-bold ${msg.bad ? 'text-red-700 dark:text-red-400' : 'text-[var(--link)]'}`}>{msg.t}</p>}
+          <div className="grid gap-2 sm:grid-cols-[1.6fr_1fr]"><button type="button" className="btn btn-cta" disabled={busy} onClick={() => save(true)}>{f.attended ? L({ ar: 'احفظ وابعت على واتساب', en: 'Save and send on WhatsApp' }) : L({ ar: 'بلّغ ولي الأمر على واتساب', en: 'Tell the parent on WhatsApp' })}</button><button type="button" className="btn btn-ghost" disabled={busy} onClick={() => save(false)}>{f.attended ? L({ ar: 'احفظ بس', en: 'Save only' }) : L({ ar: 'سجّل الغياب بس', en: 'Save absence only' })}</button></div>
+        </footer>
+      </div>
+    </div>, document.body)
 }
 
 function Dashboard() {

@@ -118,7 +118,7 @@ function Reports({ list, L, isAr }) {
     <ul className="mt-3 space-y-3">{list.map((x) => <li key={x.id} className="rounded-2xl bg-[var(--subtle)] p-4 text-sm">
       <div className="flex flex-wrap items-center gap-x-4 gap-y-1"><b>{new Date(x.session_date).toLocaleDateString(isAr ? 'ar-EG' : 'en-GB', { weekday: 'long', day: 'numeric', month: 'long' })}</b><span className={x.attended ? 'font-bold text-[var(--link)]' : 'font-bold text-red-700 dark:text-red-400'}>{x.attended ? L({ ar: 'حضر', en: 'Attended' }) : L({ ar: 'غاب', en: 'Absent' })}</span>{x.stars && <span role="img" aria-label={L({ ar: `${x.stars} من 5`, en: `${x.stars} out of 5` })} className="ms-auto text-base text-cta dark:text-gold">{'★'.repeat(x.stars)}<span className="opacity-30">{'★'.repeat(5 - x.stars)}</span></span>}</div>
       <dl className="mt-3 grid gap-3 sm:grid-cols-3">{[[{ ar: 'حفظ جديد', en: 'Memorised' }, x.memorised], [{ ar: 'مراجعة', en: 'Revised' }, x.revised], [{ ar: 'المطلوب للمرة الجاية', en: 'For next time' }, x.homework]].filter(([, v]) => v).map(([l, v]) => <div key={l.en}><dt className="muted text-xs">{L(l)}</dt><dd className="font-bold [overflow-wrap:anywhere]">{v}</dd></div>)}</dl>
-      {x.note && <p className="mt-3 [overflow-wrap:anywhere]">{x.note}</p>}</li>)}</ul></div>
+      {x.note && <p className="mt-3 whitespace-pre-line [overflow-wrap:anywhere]">{x.note}</p>}</li>)}</ul></div>
 }
 
 function Dashboard({ me }) {
