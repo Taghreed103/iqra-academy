@@ -48,7 +48,7 @@ One website where anyone can find a teacher, book a time and pay.
 | Define | 3 proto-personas, journey map, MoSCoW priorities |
 | Ideate | 35+ wireframes, booking flow, 8 unhappy-path states |
 | Design | 44 unique screens × 2 languages (AR/EN) × 2 themes (light/dark) = 176 screens |
-| Test | Usability testing with 3 people, then the changes below |
+| Test | 6 people tried the live site; I observed 2 of them booking, then made the changes below |
 
 Built on **KYAN**, my own design system, themed for Iqra: 83 components and 195 variants.
 
