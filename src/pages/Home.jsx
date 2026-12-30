@@ -89,7 +89,7 @@ export default function Home() {
             </h1>
             <Reveal i={2}><p className="max-w-xl text-lg text-white/80">{L({ ar: 'حفظ وتجويد وإجازات بالسند لكل الأعمار، بحصص مباشرة ومواعيد مرنة للأطفال والكبار وغير الناطقين بالعربية.', en: 'Memorization, Tajweed and Ijazah for all ages, in live sessions with flexible schedules for kids, adults and non-Arabic speakers.' })}</p></Reveal>
             <Reveal i={3} className="flex flex-wrap gap-3">
-              <Magnetic><Link to="/trial" className="btn btn-cta h-14 px-7 text-base">{t('book')}</Link></Magnetic>
+              <Magnetic><Link to="/book" className="btn btn-cta h-14 px-7 text-base">{t('bookPaid')}</Link></Magnetic>
               <Link to="/teachers" className="btn btn-light h-14 px-7">{L({ ar: 'تصفح المعلمين', en: 'Browse teachers' })}</Link>
             </Reveal>
             <Reveal i={4} className="flex flex-wrap items-center gap-x-6 gap-y-2 pt-2 text-sm font-bold">

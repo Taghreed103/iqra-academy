@@ -21,7 +21,7 @@ function Logo() {
   return (
     <Link to="/" className="flex items-center gap-3.5 font-bold" aria-label={t('brand')}>
       <img src="./img/3d-mushaf.webp" alt="" width="44" height="44" className="size-11 drop-shadow" />
-      <span className="flex flex-col gap-2.5 leading-none"><span className="block text-[17px] text-white">{t('brand')}</span><span className="block whitespace-nowrap text-[10px] tracking-[.12em] text-gold rtl:tracking-[.2em]">{t('brandSub')}</span></span>
+      <span className="flex flex-col gap-2.5 leading-none"><span className="block text-[17px] text-white">{t('brand')}</span><span className="max-[420px]:hidden block whitespace-nowrap text-[10px] tracking-[.12em] text-gold rtl:tracking-[.2em]">{t('brandSub')}</span></span>
     </Link>
   )
 }
@@ -164,7 +164,7 @@ export function Header() {
             <div className="ms-2 border-s border-white/20 ps-4 2xl:ms-8 2xl:ps-8"><Link to="/trial" className="btn btn-cta h-11 whitespace-nowrap [animation:none]">{t('book')}</Link></div>
           </div>
           <div className="flex shrink-0 items-center gap-3 xl:hidden">
-            <Link to="/trial" className="btn btn-cta hidden h-11 whitespace-nowrap [animation:none] sm:inline-flex">{t('book')}</Link>
+            <Link to="/trial" aria-label={t('book')} className="btn btn-cta h-11 whitespace-nowrap [animation:none] max-sm:px-3 max-sm:text-[13px]"><span className="sm:hidden">{t('bookShort')}</span><span className="hidden sm:inline">{t('book')}</span></Link>
             <button type="button" className={`${pill} relative size-11`} onClick={() => setOpen(!open)} aria-label={open ? t('close') : notifs.unread > 0 ? L({ ar: `القايمة، ${notifs.unread} إشعار جديد`, en: `Menu, ${notifs.unread} new notifications` }) : t('menu')} aria-expanded={open} aria-controls="mobile-menu">
               {open ? <X /> : <Menu />}{!open && <Badge n={notifs.unread} className="absolute -top-1 -end-1 bg-red-600 text-white ring-2 ring-night" />}
             </button>
