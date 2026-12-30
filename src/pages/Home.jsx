@@ -49,7 +49,8 @@ export function CTA() {
         <div className="relative z-10 max-w-xl space-y-5">
           <SplitTitle text={L({ ar: 'أول حصة علينا، جرّب بنفسك', en: 'Your first session is on us' })} className="text-3xl font-black md:text-5xl" />
           <p className="text-lg text-white/80">{L({ ar: '20 دقيقة مجانًا مع معلم مجاز تختاره، من غير أي التزام.', en: '20 free minutes with a certified teacher of your choice, no commitment.' })}</p>
-          <Magnetic><Link to="/book" className="btn btn-cta h-14 px-8 text-base">{t('book')}</Link></Magnetic>
+          <Magnetic><Link to="/trial" className="btn btn-cta h-14 px-8 text-base">{t('book')}</Link></Magnetic>
+          <p className="text-sm text-white/80">{L({ ar: 'جربت الحصة المجانية؟ ', en: 'Already had your free session? ' })}<Link to="/book" className="font-bold text-white underline">{t('bookPaid')}</Link></p>
         </div>
         <img src={img('scene-booking-success')} alt="" width="560" height="400" loading="lazy" className="absolute -bottom-6 end-0 hidden w-[44%] animate-float md:block" />
       </Reveal>
@@ -88,7 +89,7 @@ export default function Home() {
             </h1>
             <Reveal i={2}><p className="max-w-xl text-lg text-white/80">{L({ ar: 'حفظ وتجويد وإجازات بالسند لكل الأعمار، بحصص مباشرة ومواعيد مرنة للأطفال والكبار وغير الناطقين بالعربية.', en: 'Memorization, Tajweed and Ijazah for all ages, in live sessions with flexible schedules for kids, adults and non-Arabic speakers.' })}</p></Reveal>
             <Reveal i={3} className="flex flex-wrap gap-3">
-              <Magnetic><Link to="/book" className="btn btn-cta h-14 px-7 text-base">{t('book')}</Link></Magnetic>
+              <Magnetic><Link to="/trial" className="btn btn-cta h-14 px-7 text-base">{t('book')}</Link></Magnetic>
               <Link to="/teachers" className="btn btn-light h-14 px-7">{L({ ar: 'تصفح المعلمين', en: 'Browse teachers' })}</Link>
             </Reveal>
             <Reveal i={4} className="flex flex-wrap items-center gap-x-6 gap-y-2 pt-2 text-sm font-bold">
@@ -154,7 +155,7 @@ export default function Home() {
           <div className="space-y-5">
             <SplitTitle text={L({ ar: 'متابعة كاملة لولي الأمر', en: 'Full visibility for parents' })} className="text-3xl font-black" />
             <ul className="space-y-3">{[{ ar: 'تقرير بعد كل حصة على واتساب', en: 'Report after every session on WhatsApp' }, { ar: 'لوحة متابعة للحفظ والحضور', en: 'Dashboard for memorization and attendance' }, { ar: 'حسابات كل أولادك في مكان واحد', en: "All your children's accounts in one place" }].map((x, k) => <li key={k} className="flex items-center gap-3"><span className="grid size-7 place-items-center rounded-full bg-brand text-white"><Check size={16} /></span>{L(x)}</li>)}</ul>
-            <Link to="/book" className="btn btn-primary">{t('book')}</Link>
+            <Link to="/trial" className="btn btn-primary">{t('book')}</Link>
           </div>
         </Reveal>
       </section>

@@ -44,7 +44,7 @@ export function PathCard({ p, i = 0 }) {
   return (
     <Reveal i={i} className="h-full">
       <Tilt className="card group h-full overflow-hidden">
-        <Link to={`/book?path=${p.id}`} className="block h-full">
+        <Link to={`/trial?path=${p.id}`} className="block h-full">
           <div className="relative grid place-items-center bg-gradient-to-b from-mint to-brand-100/60 p-6 dark:from-brand-700/40 dark:to-night">
             <img src={img(p.image)} alt="" width="340" height="340" loading="lazy" decoding="async" className="aspect-square w-3/5 object-contain drop-shadow-xl transition duration-700 ease-[var(--ease-expo)] group-hover:-translate-y-2 group-hover:scale-110" />
             <span className="absolute top-4 start-4 rounded-full bg-[var(--surface)] px-3 py-1 text-xs font-bold text-[var(--link)] shadow">{L(p.tag)}</span>

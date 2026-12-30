@@ -54,7 +54,12 @@ Built on **KYAN**, my own design system, themed for Iqra: 83 components and 195 
 
 ## 🔄 What changed after testing
 
-**What worked:** testers found it easy to book a free session, and each booking request reached me on WhatsApp.
+**Two booking flows, not one:** the first build sent the free trial button to payment. I caught it and split it in two:
+
+- 🎁 **Free trial:** one short form (name, WhatsApp, email). The request reaches the academy by email, then we agree on a time on WhatsApp. No payment.
+- 💳 **Paid booking after the trial:** path, teacher and time, then checkout (payment is in test mode).
+
+**A full teachers page:** filters (Hifz, Tajweed, Ijazah, kids, non-Arabic speakers) and a profile for each teacher.
 
 **What they asked for:** the Quran itself, inside the site. So I designed and built a full Quran page, next to Home in the navigation:
 

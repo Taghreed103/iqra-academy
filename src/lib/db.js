@@ -20,7 +20,7 @@ export async function saveRequest(r) {
   if (sb) {
     // no .select(): guests are not allowed to read rows back (privacy), so we create id/ref here
     const { error } = await sb.from('requests').insert(row)
-    if (!error) return { ...row, created_at: new Date().toISOString() }
+    if (!error) return { ...row, created_at: new Date().toISOString(), online: true }
     console.warn('Supabase insert failed, saved locally', error)
   }
   const local = { ...row, created_at: new Date().toISOString(), updated_at: new Date().toISOString() }

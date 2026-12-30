@@ -27,10 +27,11 @@ const Surah = lazy(() => Q().then((m) => ({ default: m.Surah })))
 const Listen = lazy(() => Q().then((m) => ({ default: m.Listen })))
 const Favorites = lazy(() => Q().then((m) => ({ default: m.Favorites })))
 const Account = lazy(() => import('./pages/Account').then((m) => ({ default: m.Account })))
+const Trial = lazy(() => import('./pages/Trial').then((m) => ({ default: m.Trial })))
 const NotFound = lazy(() => P().then((m) => ({ default: m.NotFound })))
 
 const desc = { '/': 'Book one-to-one online Quran, Tajweed and Ijazah sessions with certified teachers, in Arabic and English. Free 20-minute trial.', '/teachers': 'Browse certified Quran teachers with Ijazah, ratings and intro videos. Filter by path, gender and language.', '/pricing': 'Monthly Quran learning plans from 320 EGP: 4, 8 or 12 live sessions with a certified teacher and parent reports.', '/paths': 'Learning paths: Quran memorization, Tajweed, Ijazah, kids program, non-Arabic speakers and revision.' }
-const titles = { '/checkout': ['pricing'], '/contact': ['contact'], '/': ['home'], '/teachers': ['teachers'], '/paths': ['paths'], '/pricing': ['pricing'], '/about': ['about'], '/faq': ['faq'], '/book': ['book'] }
+const titles = { '/checkout': ['pricing'], '/contact': ['contact'], '/': ['home'], '/teachers': ['teachers'], '/paths': ['paths'], '/pricing': ['pricing'], '/about': ['about'], '/faq': ['faq'], '/trial': ['book'], '/book': ['bookPaid'] }
 
 export default function App() {
   const loc = useLocation()
@@ -52,6 +53,7 @@ export default function App() {
                 <Route path="/paths" element={<Paths />} />
                 <Route path="/pricing" element={<Pricing />} />
                 <Route path="/faq" element={<FAQ />} />
+                <Route path="/trial" element={<Trial />} />
                 <Route path="/book" element={<Book />} />
                 <Route path="/checkout" element={<Checkout />} />
                 <Route path="/my-bookings" element={<MyBookings />} />

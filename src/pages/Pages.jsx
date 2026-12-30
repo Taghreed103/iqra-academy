@@ -100,7 +100,8 @@ export function TeacherProfile() {
       <aside className="lg:sticky lg:top-28 h-fit">
         <Reveal className="card space-y-5 p-6 shadow-xl">
           <div className="text-3xl font-black text-[var(--link)]">{x.price} {t('egp')} <span className="muted text-sm font-normal">{t('perSession')} · 45 min</span></div>
-          <Magnetic><Link to={`/book?teacher=${x.id}`} className="btn btn-cta w-full">{t('book')}</Link></Magnetic>
+          <Magnetic><Link to={`/trial?teacher=${x.id}`} className="btn btn-cta w-full">{t('book')}</Link></Magnetic>
+          <Link to={`/book?teacher=${x.id}`} className="btn btn-ghost w-full">{t('bookPaid')}</Link>
           <a href="https://wa.me/201021012724" target="_blank" rel="noopener noreferrer" className="btn btn-ghost w-full">{L({ ar: 'تواصل واتساب', en: 'WhatsApp us' })}</a>
           <p className="muted text-center text-xs">{L({ ar: 'إلغاء مجاني قبل الحصة بـ 12 ساعة', en: 'Free cancellation up to 12 hours before' })}</p>
         </Reveal>
@@ -129,7 +130,7 @@ export function Pricing() {
             <Link to={`/checkout?plan=${p.id}`} className={`btn w-full ${p.popular ? 'btn-cta' : 'btn-ghost'}`}>{L({ ar: 'اشترك', en: 'Subscribe' })}</Link>
           </Tilt></Reveal>
         ))}
-      </div><p className="muted mt-8 text-center">{L({ ar: 'أول حصة تجريبية مجانًا · تقدر تلغي في أي وقت', en: 'First trial session free · Cancel anytime' })}</p></section>
+      </div><p className="muted mt-8 text-center">{L({ ar: 'تقدر تلغي في أي وقت · أول حصة مجانًا، ', en: 'Cancel anytime · Your first session is free, ' })}<Link to="/trial" className="font-bold text-[var(--link)] underline">{L({ ar: 'احجزها من هنا', en: 'book it here' })}</Link></p></section>
       <FAQList /></>
   )
 }
@@ -184,7 +185,8 @@ export function Book() {
     </section>)
   return (
     <section className="wrap max-w-4xl py-16">
-      <h1 className="text-3xl font-black md:text-4xl">{L({ ar: 'احجز حصتك التجريبية المجانية', en: 'Book your free trial session' })}</h1>
+      <h1 className="text-3xl font-black md:text-4xl">{L({ ar: 'احجز حصصك', en: 'Book your sessions' })}</h1>
+      <p className="muted mt-3">{L({ ar: 'لو لسه ما جربتش، ', en: 'New here? ' })}<Link to={`/trial?teacher=${f.teacher}`} className="font-bold text-[var(--link)] underline">{L({ ar: 'ابدأ بحصة مجانية من غير دفع', en: 'Start with a free session, no payment' })}</Link></p>
       <ol className="my-8 grid grid-cols-3 gap-2" aria-label="Steps">{steps.map((s, i) => <li key={i} aria-current={i === step ? 'step' : undefined} className="space-y-2"><div className="h-1.5 overflow-hidden rounded-full bg-[var(--subtle)]"><motion.div className="h-full bg-brand" animate={{ width: i <= step ? '100%' : '0%' }} transition={{ duration: 0.6 }} /></div><span className={`text-sm font-bold ${i <= step ? 'text-[var(--link)]' : 'muted'}`}>{i + 1}. {L(s)}</span></li>)}</ol>
       <AnimatePresence mode="wait">
         <motion.div key={step} initial={{ opacity: 0, x: isAr ? -40 : 40 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: isAr ? 40 : -40 }} transition={{ duration: 0.4, ease: [0.16, 1, 0.3, 1] }}>
@@ -193,7 +195,7 @@ export function Book() {
           {step === 1 && <><fieldset><legend className="mb-4 text-xl font-bold">{L({ ar: 'اختار المعلم', en: 'Choose a teacher' })}</legend><div className="grid gap-3 sm:grid-cols-2">{teachers.map((x) => <Opt key={x.id} on={f.teacher === x.id} onClick={() => set('teacher', x.id)}><img src={img(x.photo)} alt="" width="56" height="56" className="size-14 rounded-2xl bg-mint" /><span><b className="block">{L(x.name)}</b><span className="muted text-sm">★ {x.rating} · {L(x.role)}</span></span></Opt>)}</div></fieldset>
             <fieldset className="mt-8"><legend className="mb-4 text-xl font-bold">{L({ ar: 'اختار ميعاد (بتوقيتك)', en: 'Pick a time (your time zone)' })}</legend><div className="grid grid-cols-2 gap-3 sm:grid-cols-3">{slots.map((s) => <button type="button" key={s} onClick={() => set('slot', s)} aria-pressed={f.slot === s} className={`rounded-xl border-2 p-4 font-bold transition ${f.slot === s ? 'border-brand bg-brand text-white' : 'border-[var(--line)] hover:border-brand-300'}`}>{s.split('|')[isAr ? 0 : 1]}</button>)}</div>{err.slot && <p className="mt-2 text-sm text-red-600 dark:text-red-400" role="alert">{err.slot}</p>}</fieldset></>}
           {step === 2 && <div className="grid gap-5 sm:grid-cols-2"><Field f={f} set={set} err={err} id="name" label={L({ ar: f.who === 'child' ? 'اسم الطفل' : 'الاسم', en: f.who === 'child' ? "Child's name" : 'Name' })} autoComplete="name" required /><Field f={f} set={set} err={err} id="phone" label={L({ ar: 'رقم الموبايل (واتساب)', en: 'Mobile (WhatsApp)' })} type="tel" inputMode="tel" autoComplete="tel" required /><Field f={f} set={set} err={err} id="email" label={L({ ar: 'الإيميل (اختياري)', en: 'Email (optional)' })} type="email" autoComplete="email" />
-            <div className="card p-5 sm:col-span-2"><b>{L({ ar: 'ملخص الحجز', en: 'Summary' })}</b><p className="muted mt-2 text-sm">{L(paths.find((p) => p.id === f.path).title)} · {L(T.name)} · {slot} · 20 min · <span>{L({ ar: 'هتختار الباقة وتدفع في الخطوة الجاية', en: 'Pick a plan and pay next' })}</span></p></div></div>}
+            <div className="card p-5 sm:col-span-2"><b>{L({ ar: 'ملخص الحجز', en: 'Summary' })}</b><p className="muted mt-2 text-sm">{L(paths.find((p) => p.id === f.path).title)} · {L(T.name)} · {slot} · 45 min · <span>{L({ ar: 'هتختار الباقة وتدفع في الخطوة الجاية', en: 'Pick a plan and pay next' })}</span></p></div></div>}
         </motion.div>
       </AnimatePresence>
       <div className="mt-10 flex justify-between gap-3">
