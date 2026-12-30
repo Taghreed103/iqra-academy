@@ -9,12 +9,12 @@ import { Check } from '../components/Icons'
 
 export function Stats() {
   const { L } = usePrefs()
-  const s = [[50, '+', { ar: 'معلم مجاز', en: 'Certified teachers' }], [1200, '+', { ar: 'طالب', en: 'Students' }], [15, '+', { ar: 'دولة', en: 'Countries' }], [4.9, '', { ar: 'تقييم أولياء الأمور', en: 'Parent rating' }]]
+  const s = [[50, '+', { ar: 'معلم مجاز', en: 'Certified teachers' }], [114, '', { ar: 'سورة قراءة واستماع', en: 'Surahs to read and hear' }], [15, '+', { ar: 'دولة', en: 'Countries' }], [2, '', { ar: 'لغتين: عربي وإنجليزي', en: 'Languages: Arabic & English' }]]
   return (
     <section aria-label="Stats" className="wrap -mt-12 relative z-10">
       <Reveal className="card grid grid-cols-2 gap-6 p-8 shadow-xl md:grid-cols-4">
         {s.map(([n, p, l], k) => (
-          <div key={k} className="text-center"><div className="text-4xl font-black text-[var(--link)]">{n % 1 ? n : <Counter to={n} prefix={p} />}</div><div className="muted mt-1 text-sm">{L(l)}</div></div>
+          <div key={k} className="text-center"><div className="text-4xl font-black text-[var(--link)]"><Counter to={n} prefix={p} /></div><div className="muted mt-1 text-sm">{L(l)}</div></div>
         ))}
       </Reveal>
     </section>
@@ -91,9 +91,8 @@ export default function Home() {
               <Magnetic><Link to="/book" className="btn btn-cta h-14 px-7 text-base">{t('book')}</Link></Magnetic>
               <Link to="/teachers" className="btn btn-light h-14 px-7">{L({ ar: 'تصفح المعلمين', en: 'Browse teachers' })}</Link>
             </Reveal>
-            <Reveal i={4} className="flex items-center gap-4 pt-2">
-              <div className="flex shrink-0 [&>*+*]:-ms-3">{['avatar-girl-khimar', 'avatar-boy', 'avatar-mother', 'avatar-teen-boy'].map((a) => <img key={a} src={img(a)} alt="" width="40" height="40" className="size-10 rounded-full border-2 border-night bg-mint" />)}</div>
-              <div className="space-y-1.5 text-sm"><b className="block">{L({ ar: '+1200 طالب سعيد', en: '1,200+ happy students' })}</b><div className="flex items-center gap-2 text-gold"><Stars /><span className="text-white/75">4.9</span></div></div>
+            <Reveal i={4} className="flex flex-wrap items-center gap-x-6 gap-y-2 pt-2 text-sm font-bold">
+              {[{ ar: '114 سورة قراءة واستماع', en: '114 surahs to read and hear' }, { ar: 'عربي وإنجليزي', en: 'Arabic & English' }].map((x) => <span key={x.en} className="flex items-center gap-2"><span className="text-gold"><Check /></span>{L(x)}</span>)}
             </Reveal>
           </div>
           <motion.div style={{ y: yImg }} className="relative">
