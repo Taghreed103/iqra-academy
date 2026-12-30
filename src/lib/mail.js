@@ -2,7 +2,7 @@
 // 1) The designed email, sent by a Google Apps Script in the academy's account (email/trial-email.gs).
 // 2) If that fails, a plain email through Web3Forms, so a request is never lost.
 // Both are public by design: each one can only send to the academy's own inbox.
-const SCRIPT_URL = ''
+const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbzB--ONw9eKPgJn6vUzjzLGdhzgNL3IU_ttNWxjQirZ2m7v3kGN5jGeQ0xOItO3aJe4GQ/exec'
 const ACCESS_KEY = '7b4da2fe-09f3-4115-a865-129b6fed7783'
 
 async function designed(data) {
