@@ -4,7 +4,8 @@ import { AnimatePresence, motion } from 'motion/react'
 import { Header, Footer, FloatingWhatsApp } from './components/Layout'
 import Home from './pages/Home'
 import { usePrefs } from './lib/prefs'
-import { trackVisit } from './lib/db'
+import { trackVisit, sb } from './lib/db'
+import { syncJourney } from './lib/journey'
 
 const P = () => import('./pages/Pages')
 const About = lazy(() => P().then((m) => ({ default: m.About })))
@@ -28,14 +29,17 @@ const Listen = lazy(() => Q().then((m) => ({ default: m.Listen })))
 const Favorites = lazy(() => Q().then((m) => ({ default: m.Favorites })))
 const Account = lazy(() => import('./pages/Account').then((m) => ({ default: m.Account })))
 const Trial = lazy(() => import('./pages/Trial').then((m) => ({ default: m.Trial })))
+const Journey = lazy(() => import('./pages/Journey').then((m) => ({ default: m.Journey })))
+const Quiz = lazy(() => import('./pages/Quiz').then((m) => ({ default: m.Quiz })))
 const NotFound = lazy(() => P().then((m) => ({ default: m.NotFound })))
 
 const desc = { '/': 'Book one-to-one online Quran, Tajweed and Ijazah sessions with certified teachers, in Arabic and English. Free 20-minute trial.', '/teachers': 'Browse certified Quran teachers with Ijazah, ratings and intro videos. Filter by path, gender and language.', '/pricing': 'Monthly Quran learning plans from 320 EGP: 4, 8 or 12 live sessions with a certified teacher and parent reports.', '/paths': 'Learning paths: Quran memorization, Tajweed, Ijazah, kids program, non-Arabic speakers and revision.' }
-const titles = { '/checkout': ['pricing'], '/contact': ['contact'], '/': ['home'], '/teachers': ['teachers'], '/paths': ['paths'], '/pricing': ['pricing'], '/about': ['about'], '/faq': ['faq'], '/trial': ['book'], '/book': ['bookPaid'] }
+const titles = { '/checkout': ['pricing'], '/contact': ['contact'], '/': ['home'], '/teachers': ['teachers'], '/paths': ['paths'], '/pricing': ['pricing'], '/about': ['about'], '/faq': ['faq'], '/trial': ['book'], '/journey': ['journey'], '/quiz': ['quiz'], '/book': ['bookPaid'] }
 
 export default function App() {
   const loc = useLocation()
   const { t, lang } = usePrefs()
+  useEffect(() => { syncJourney(); const sub = sb?.auth.onAuthStateChange(() => { setTimeout(syncJourney, 0) }).data.subscription; return () => sub?.unsubscribe() }, [])
   useEffect(() => { if (!['/admin', '/notifications'].includes(loc.pathname)) trackVisit(loc.pathname, lang) }, [loc.pathname])
   useEffect(() => { window.scrollTo({ top: 0, behavior: 'instant' }); const k = titles[loc.pathname]; document.title = `${t('brand')}${k ? ' · ' + t(k[0]) : ''}`; const m = document.querySelector('meta[name=description]'); if (m && desc[loc.pathname]) m.setAttribute('content', desc[loc.pathname]); document.getElementById('main')?.focus({ preventScroll: true }) }, [loc.pathname, lang, t])
   return (
@@ -54,6 +58,8 @@ export default function App() {
                 <Route path="/pricing" element={<Pricing />} />
                 <Route path="/faq" element={<FAQ />} />
                 <Route path="/trial" element={<Trial />} />
+                <Route path="/journey" element={<Journey />} />
+                <Route path="/quiz" element={<Quiz />} />
                 <Route path="/book" element={<Book />} />
                 <Route path="/checkout" element={<Checkout />} />
                 <Route path="/my-bookings" element={<MyBookings />} />

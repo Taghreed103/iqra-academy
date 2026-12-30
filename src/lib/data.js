@@ -42,13 +42,8 @@ export const plans = [
   { id: 'intensive', sessions: 12, price: 850, name: { ar: 'المكثفة', en: 'Intensive' } },
 ]
 
-export const testimonials = [
-  { photo: 'avatar-mother', name: { ar: 'أم يوسف · مصر', en: 'Umm Youssef · Egypt' }, text: { ar: 'ابني بقى بيستنى الحصة بنفسه، وحفظ جزء عمّ في 3 شهور.', en: 'My son now looks forward to every session and memorized Juz\' Amma in 3 months.' } },
-  { photo: 'avatar-father', name: { ar: 'أبو سارة · السعودية', en: 'Abu Sara · Saudi Arabia' }, text: { ar: 'التقرير بعد كل حصة بيطمّني إنها ماشية صح.', en: 'The report after every session reassures me she\'s on track.' } },
-  { photo: 'avatar-malaysian-woman', name: { ar: 'عائشة · ماليزيا', en: 'Aisha · Malaysia' }, text: { ar: 'الشرح بالإنجليزي خلاني أفهم أحكام التجويد لأول مرة.', en: 'English explanations helped me understand Tajweed for the first time.' } },
-  { photo: 'avatar-revert-woman', name: { ar: 'سارة · بريطانيا', en: 'Sarah · UK' }, text: { ar: 'كمسلمة جديدة، بدأت من الصفر ودلوقتي بقرأ سورة الملك.', en: 'As a new Muslim I started from zero and now I recite Surah Al-Mulk.' } },
-  { photo: 'avatar-teen-girl-hijab', name: { ar: 'مريم · الإمارات', en: 'Mariam · UAE' }, text: { ar: 'المعلمة صبورة جدًا والمواعيد مرنة مع المدرسة.', en: 'The teacher is so patient and the schedule fits around school.' } },
-]
+// Real reviews only, with permission. Shape: { photo, name: { ar, en }, text: { ar, en } }
+export const testimonials = []
 
 export const faqs = [
   { q: { ar: 'هل أول حصة مجانية؟', en: 'Is the first session free?' }, a: { ar: 'أيوه، أول حصة تجريبية 20 دقيقة مجانًا مع أي معلم تختاره.', en: 'Yes, your first 20-minute trial is free with any teacher you choose.' } },

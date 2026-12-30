@@ -2,7 +2,7 @@ import { createContext, useContext, useEffect, useState, useCallback } from 'rea
 
 const T = {
   home: ['الرئيسية', 'Home'], quran: ['المصحف', 'Quran'], account: ['حسابي', 'My account'], favs: ['المفضلة', 'Favourites'], teachers: ['المعلمين', 'Teachers'], paths: ['المسارات', 'Paths'], pricing: ['الأسعار', 'Pricing'],
-  about: ['عن الأكاديمية', 'About'], faq: ['الأسئلة الشائعة', 'FAQ'], book: ['احجز حصة مجانية', 'Book a free session'], bookShort: ['حصة مجانية', 'Free session'], bookPaid: ['احجز الآن', 'Book now'],
+  about: ['عن الأكاديمية', 'About'], faq: ['الأسئلة الشائعة', 'FAQ'], book: ['احجز حصة مجانية', 'Book a free session'], journey: ['رحلتي', 'My journey'], quiz: ['اختبار تحديد المسار', 'Find your path'], bookShort: ['حصة مجانية', 'Free session'], bookPaid: ['احجز الآن', 'Book now'],
   brand: ['أكاديمية اقرأ', 'Iqra Academy'], brandSub: ['IQRA ACADEMY', 'ONLINE QURAN ACADEMY'],
   skip: ['تخطّى للمحتوى', 'Skip to content'], menu: ['القائمة', 'Menu'], close: ['إغلاق', 'Close'],
   lang: ['English', 'عربي'], langLabel: ['Switch to English', 'التبديل للعربية'], dark: ['الوضع الليلي', 'Dark mode'], light: ['الوضع النهاري', 'Light mode'],

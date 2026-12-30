@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { usePrefs } from '../lib/prefs'
 import { img, teachers, plans, paths, slots } from '../lib/data'
-import { sb, hasDB, studentSignUp, studentSignIn, studentSignOut, updateProfile, myRequests, myChanges, requestChange, onTableChange } from '../lib/db'
+import { sb, hasDB, studentSignUp, studentSignIn, studentSignOut, updateProfile, myRequests, myChanges, requestChange, onTableChange, listReports } from '../lib/db'
+import { ResumeCard } from '../components/Journey'
 import { useStudent, studentChanged, AVATARS } from '../lib/student'
 import { S_LABEL, METHOD_LABEL } from './Extra'
 import { RECITERS } from './Quran'
@@ -111,11 +112,20 @@ function Settings({ me }) {
   </div>
 }
 
+function Reports({ list, L, isAr }) {
+  if (!list.length) return null
+  return <div className="border-t border-[var(--line)] p-5"><h3 className="font-black">{L({ ar: 'تقارير الحصص', en: 'Session reports' })}</h3>
+    <ul className="mt-3 space-y-3">{list.map((x) => <li key={x.id} className="rounded-2xl bg-[var(--subtle)] p-4 text-sm">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-1"><b>{new Date(x.session_date).toLocaleDateString(isAr ? 'ar-EG' : 'en-GB', { weekday: 'long', day: 'numeric', month: 'long' })}</b><span className={x.attended ? 'font-bold text-[var(--link)]' : 'font-bold text-red-700 dark:text-red-400'}>{x.attended ? L({ ar: 'حضر', en: 'Attended' }) : L({ ar: 'غاب', en: 'Absent' })}</span>{x.stars && <span role="img" aria-label={L({ ar: `${x.stars} من 5`, en: `${x.stars} out of 5` })} className="ms-auto text-base text-cta dark:text-gold">{'★'.repeat(x.stars)}<span className="opacity-30">{'★'.repeat(5 - x.stars)}</span></span>}</div>
+      <dl className="mt-3 grid gap-3 sm:grid-cols-3">{[[{ ar: 'حفظ جديد', en: 'Memorised' }, x.memorised], [{ ar: 'مراجعة', en: 'Revised' }, x.revised], [{ ar: 'المطلوب للمرة الجاية', en: 'For next time' }, x.homework]].filter(([, v]) => v).map(([l, v]) => <div key={l.en}><dt className="muted text-xs">{L(l)}</dt><dd className="font-bold [overflow-wrap:anywhere]">{v}</dd></div>)}</dl>
+      {x.note && <p className="mt-3 [overflow-wrap:anywhere]">{x.note}</p>}</li>)}</ul></div>
+}
+
 function Dashboard({ me }) {
   const { L, t, isAr } = usePrefs()
   const [sp, setSp] = useSearchParams(); const tab = sp.get('tab') === 'settings' ? 'settings' : 'bookings'
-  const [rows, setRows] = useState(null); const [ch, setCh] = useState([]); const [modal, setModal] = useState(null); 
-  const load = () => { myRequests(me.id).then(setRows).catch(() => setRows([])); myChanges(me.id).then(setCh) }
+  const [rows, setRows] = useState(null); const [ch, setCh] = useState([]); const [modal, setModal] = useState(null); const [reps, setReps] = useState([])
+  const load = () => { myRequests(me.id).then((r) => { setRows(r); listReports(r.map((x) => x.id)).then(setReps) }).catch(() => setRows([])); myChanges(me.id).then(setCh) }
   useEffect(() => { load(); const a = onTableChange('requests', load), b = onTableChange('change_requests', load); return () => { a(); b() } }, [me.id])
   const sl = (s) => s ? s.split('|')[isAr ? 0 : 1] || s : '—'
   const paidTotal = (rows || []).filter((r) => r.status !== 'cancelled').reduce((a, r) => a + (r.total || 0), 0)
@@ -129,6 +139,7 @@ function Dashboard({ me }) {
       <div className="mt-6 flex gap-2 border-b border-[var(--line)]">{[['bookings', { ar: '📅 حجوزاتي', en: '📅 My bookings' }], ['settings', { ar: '⚙️ الإعدادات', en: '⚙️ Settings' }]].map(([k, l]) => <button key={k} type="button" onClick={() => setSp(k === 'settings' ? { tab: k } : {})} aria-pressed={tab === k} className={`-mb-px border-b-4 px-4 py-3 font-bold ${tab === k ? 'border-brand text-[var(--link)]' : 'muted border-transparent'}`}>{L(l)}</button>)}</div>
       {tab === 'settings' ? <Settings me={me} /> : <>
       <div className="mt-6 grid gap-4 sm:grid-cols-3">{[[{ ar: 'كل الحجوزات', en: 'All bookings' }, rows?.length ?? '—'], [{ ar: 'حجوزات نشطة', en: 'Active' }, rows ? rows.filter((r) => !['cancelled', 'completed'].includes(r.status)).length : '—'], [{ ar: 'إجمالي المدفوع', en: 'Total paid' }, `${paidTotal} ${t('egp')}`]].map(([l, v], i) => <div key={i} className="card p-5"><span className="muted text-sm">{L(l)}</span><b className="block text-2xl text-[var(--link)]">{v}</b></div>)}</div>
+      <div className="mt-6 grid gap-3 md:grid-cols-2"><ResumeCard /><Link to="/journey" className="card flex items-center gap-4 p-4 transition hover:border-brand sm:p-5"><img src={img('3d-target')} alt="" width="56" height="56" className="size-14" /><span className="min-w-0 flex-1"><b className="block text-lg">{t('journey')}</b><span className="muted text-sm">{L({ ar: 'وردك اليومي وخريطة حفظك وشهاداتك', en: 'Your daily wird, memorisation map and certificates' })}</span></span></Link></div>
       <div className="mt-10 flex items-center justify-between"><h2 className="text-2xl font-black">{L({ ar: 'حجوزاتي', en: 'My bookings' })}</h2><Link to="/book" className="btn btn-cta">{L({ ar: 'حجز جديد', en: 'New booking' })}</Link></div>
       {rows === null ? <p className="muted mt-6">…</p> : !rows.length ? <div className="card mt-6 p-10 text-center"><p className="muted">{L({ ar: 'لسه ما عندكش حجوزات على الحساب ده.', en: 'No bookings on this account yet.' })}</p><Link to="/trial" className="btn btn-cta mt-4">{L({ ar: 'احجز أول حصة', en: 'Book your first session' })}</Link></div> :
         <div className="mt-6 space-y-5">{rows.map((r) => {
@@ -137,6 +148,7 @@ function Dashboard({ me }) {
           return <article key={r.id} className="card overflow-hidden">
             <div className="flex flex-wrap items-center gap-3 border-b border-[var(--line)] p-5">{T && <img src={img(T.photo)} alt="" width="48" height="48" className="size-12 rounded-xl bg-mint" />}<div className="flex-1"><b className="block">{P ? L(P.name) : L({ ar: 'حصة تجريبية', en: 'Free trial' })}{PA && ` · ${L(PA.title)}`}</b><span className="muted text-sm">{r.ref} · {new Date(r.created_at).toLocaleDateString(isAr ? 'ar-EG' : 'en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}</span></div><Badge s={r.status} L={L} /></div>
             <dl className="grid gap-x-8 gap-y-3 p-5 text-sm sm:grid-cols-2 lg:grid-cols-3">{[[{ ar: 'المعلم', en: 'Teacher' }, T ? L(T.name) : '—'], [{ ar: 'الميعاد', en: 'Time' }, sl(r.slot)], [{ ar: 'عدد الحصص', en: 'Sessions' }, P ? `${P.sessions} ${t('sessions')}` : '1'], [{ ar: 'طريقة الدفع', en: 'Payment' }, r.pay ? L(METHOD_LABEL[r.pay] || { ar: r.pay, en: r.pay }) : '—'], [{ ar: 'الخصم', en: 'Discount' }, r.discount ? `${r.discount} ${t('egp')} (${r.coupon})` : '—'], [{ ar: 'المدفوع', en: 'Paid' }, r.total != null ? `${r.total} ${t('egp')}` : L({ ar: 'مجانًا', en: 'Free' })]].map(([l, v], i) => <div key={i}><dt className="muted text-xs">{L(l)}</dt><dd className="font-bold">{v}</dd></div>)}</dl>
+            <Reports list={reps.filter((x) => x.request_id === r.id)} L={L} isAr={isAr} />
             {mine.length > 0 && <ul className="space-y-2 border-t border-[var(--line)] p-5 text-sm">{mine.map((c) => <li key={c.id} className="flex flex-wrap items-center gap-2"><b>{L(KIND[c.kind])}</b>{c.new_slot && <span className="muted">→ {sl(c.new_slot)}</span>}<span className={`rounded-full px-2.5 py-0.5 text-xs font-bold ${c.status === 'pending' ? 'bg-amber-100 text-amber-800' : c.status === 'approved' ? 'bg-brand-100 text-brand' : 'bg-red-100 text-red-700'}`}>{L(CH[c.status])}</span>{c.admin_note && <span className="muted">· {c.admin_note}</span>}</li>)}</ul>}
             <div className="flex flex-wrap gap-2 border-t border-[var(--line)] bg-[var(--subtle)] p-4">
               <button type="button" disabled={locked} onClick={() => setModal({ r, kind: 'reschedule' })} className="btn btn-ghost disabled:opacity-40">🗓 {L({ ar: 'طلب تغيير الميعاد', en: 'Request new time' })}</button>

@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { Link, useSearchParams } from 'react-router'
 import { usePrefs } from '../lib/prefs'
 import { img, teachers, plans, paths } from '../lib/data'
 import { useAdmin, login, logout, isToday, seen, markSeen } from '../lib/admin'
 import { NotifItem, isPayment } from '../components/Notify'
-import { hasDB, saveRequest, listRequests, updateRequest, deleteRequest, visitStats, onRequestsChange, trackRequest, listChanges, decideChange, onTableChange } from '../lib/db'
+import { hasDB, saveRequest, listRequests, updateRequest, deleteRequest, visitStats, onRequestsChange, trackRequest, listChanges, decideChange, onTableChange, listReports, addReport } from '../lib/db'
 import { useStudent } from '../lib/student'
 
 export const STATUSES = ['received', 'paid', 'confirmed', 'scheduled', 'completed', 'cancelled']
@@ -195,11 +196,40 @@ function ChangesPanel() {
   </div>
 }
 
+const reportText = (x, r, isAr) => [
+  isAr ? `السلام عليكم، تقرير حصة ${r.name} (${x.session_date}) من أكاديمية اقرأ:` : `Assalamu alaikum, ${r.name}'s session report (${x.session_date}) from Iqra Academy:`,
+  x.attended ? (isAr ? 'الحضور: حضر' : 'Attendance: attended') : (isAr ? 'الحضور: غاب' : 'Attendance: absent'),
+  x.memorised && `${isAr ? 'حفظ جديد' : 'Memorised'}: ${x.memorised}`, x.revised && `${isAr ? 'مراجعة' : 'Revised'}: ${x.revised}`,
+  x.homework && `${isAr ? 'المطلوب للمرة الجاية' : 'For next time'}: ${x.homework}`, x.stars && `${isAr ? 'التقييم' : 'Rating'}: ${x.stars}/5`, x.note].filter(Boolean).join('\n')
+function ReportModal({ r, onClose }) {
+  const { L, isAr } = usePrefs()
+  const blank = { session_date: new Date().toLocaleDateString('en-CA'), attended: true, memorised: '', revised: '', homework: '', note: '', stars: 5 }
+  const [f, setF] = useState(blank); const [list, setList] = useState([]); const [msg, setMsg] = useState(''); const [busy, setBusy] = useState(false)
+  const load = () => listReports([r.id]).then(setList)
+  useEffect(() => { load() }, [r.id])
+  const save = async (e) => { e.preventDefault(); setBusy(true); try { await addReport({ request_id: r.id, ...f, memorised: f.memorised.trim() || null, revised: f.revised.trim() || null, homework: f.homework.trim() || null, note: f.note.trim() || null }); setF(blank); setMsg(L({ ar: 'اتحفظ. ابعته لولي الأمر من الزرار اللي تحت.', en: 'Saved. Send it to the parent with the button below.' })); load() } catch { setMsg(L({ ar: 'التقرير ما اتحفظش. جرّب تاني.', en: 'The report was not saved. Try again.' })) } setBusy(false) }
+  const inp = (k, l, max = 300) => <div><label htmlFor={'r-' + k} className="mb-1 block text-sm font-bold">{L(l)}</label><input id={'r-' + k} maxLength={max} className="field" value={f[k]} onChange={(e) => setF({ ...f, [k]: e.target.value })} /></div>
+  return createPortal(<div className="fixed inset-0 z-[90] overflow-y-auto bg-black/50 p-4" role="dialog" aria-modal="true" aria-labelledby="r-t" onClick={(e) => e.target === e.currentTarget && onClose()}>
+    <div className="card mx-auto my-6 w-full max-w-lg p-6">
+      <div className="flex items-start justify-between gap-4"><div><h2 id="r-t" className="text-xl font-black">{L({ ar: 'تقرير الحصة', en: 'Session report' })}</h2><p className="muted text-sm">{r.name} · {r.ref}</p></div><button type="button" onClick={onClose} className="btn btn-ghost !h-10 !px-4">{L({ ar: 'إغلاق', en: 'Close' })}</button></div>
+      <form onSubmit={save} className="mt-5 space-y-4">
+        <div className="grid gap-4 sm:grid-cols-2"><div><label htmlFor="r-d" className="mb-1 block text-sm font-bold">{L({ ar: 'يوم الحصة', en: 'Session date' })}</label><input id="r-d" type="date" required className="field" value={f.session_date} onChange={(e) => setF({ ...f, session_date: e.target.value })} /></div>
+          <fieldset><legend className="mb-1 text-sm font-bold">{L({ ar: 'الحضور', en: 'Attendance' })}</legend><div className="grid grid-cols-2 gap-2">{[[true, { ar: 'حضر', en: 'Attended' }], [false, { ar: 'غاب', en: 'Absent' }]].map(([k, l]) => <button key={String(k)} type="button" aria-pressed={f.attended === k} onClick={() => setF({ ...f, attended: k })} className={`h-12 rounded-xl border-2 font-bold ${f.attended === k ? 'border-brand bg-brand text-white' : 'border-[var(--line)]'}`}>{L(l)}</button>)}</div></fieldset></div>
+        {inp('memorised', { ar: 'حفظ جديد (مثال: النبأ من 1 لـ 10)', en: "Memorised (e.g. An-Naba 1-10)" })}{inp('revised', { ar: 'مراجعة', en: 'Revised' })}{inp('homework', { ar: 'المطلوب للمرة الجاية', en: 'For next time' })}
+        <fieldset><legend className="mb-1 text-sm font-bold">{L({ ar: 'تقييم الحصة', en: 'Session rating' })}</legend><div className="flex gap-1" dir="ltr">{[1, 2, 3, 4, 5].map((n) => <button key={n} type="button" aria-label={`${n}/5`} aria-pressed={f.stars === n} onClick={() => setF({ ...f, stars: n })} className={`grid size-11 place-items-center text-3xl leading-none ${n <= f.stars ? 'text-cta dark:text-gold' : 'text-[var(--line)]'}`}>★</button>)}</div></fieldset>
+        {inp('note', { ar: 'كلمة تشجيع أو ملاحظة', en: 'Encouragement or note' }, 600)}
+        {msg && <p className="text-sm font-bold text-[var(--link)]" role="status">{msg}</p>}
+        <button className="btn btn-cta w-full" disabled={busy}>{L({ ar: 'احفظ التقرير', en: 'Save report' })}</button>
+      </form>
+      {list.length > 0 && <div className="mt-6 border-t border-[var(--line)] pt-5"><h3 className="font-bold">{L({ ar: 'التقارير اللي اتكتبت', en: 'Previous reports' })}</h3><ul className="mt-2 divide-y divide-[var(--line)]">{list.map((x) => <li key={x.id} className="flex flex-wrap items-center gap-3 py-3 text-sm"><span className="min-w-0 flex-1"><b>{x.session_date}</b><span className="muted block [overflow-wrap:anywhere]">{x.memorised || x.revised || x.note || '—'}</span></span><a href={waLink(r.phone, reportText(x, r, isAr))} target="_blank" rel="noopener noreferrer" className="btn btn-ghost !h-10 !px-4">{L({ ar: 'ابعته على واتساب', en: 'Send on WhatsApp' })}</a></li>)}</ul></div>}
+    </div></div>, document.body)
+}
+
 function Dashboard() {
   const { L, t, isAr } = usePrefs()
   const [sp] = useSearchParams()
   const [rows, setRows] = useState([]); const [stats, setStats] = useState(null); const [err, setErr] = useState('')
-  const [q, setQ] = useState(sp.get('q') || ''); const [st, setSt] = useState('all'); const [range, setRange] = useState(sp.get('q') ? 'all' : 'today'); const [edit, setEdit] = useState(null)
+  const [q, setQ] = useState(sp.get('q') || ''); const [st, setSt] = useState('all'); const [range, setRange] = useState(sp.get('q') ? 'all' : 'today'); const [edit, setEdit] = useState(null); const [rep, setRep] = useState(null)
   const refresh = () => { listRequests().then(setRows).catch((e) => setErr(e.message)); visitStats().then(setStats) }
   useEffect(() => { refresh(); const off = onRequestsChange(refresh); const id = setInterval(refresh, 30000); return () => { off(); clearInterval(id) } }, [])
   const T = (id) => L(teachers.find((x) => x.id === id)?.name || { ar: id || '—', en: id || '—' })
@@ -238,9 +268,11 @@ function Dashboard() {
             <td className="p-3"><Badge s={r.status} L={L} /></td>
             <td className="p-3"><div className="flex flex-wrap gap-2">
               <a href={waLink(r.phone, msg(r))} target="_blank" rel="noopener noreferrer" className="rounded-lg bg-[#25D366] px-3 py-1.5 text-xs font-bold text-white">WhatsApp</a>
+              <button type="button" onClick={() => setRep(r)} className="rounded-lg bg-brand px-3 py-1.5 text-xs font-bold text-white">{L({ ar: 'تقرير الحصة', en: 'Report' })}</button>
               <button type="button" onClick={() => setEdit({ ...r })} className="rounded-lg border border-[var(--line)] px-3 py-1.5 text-xs font-bold">{L({ ar: 'تعديل', en: 'Edit' })}</button>
               <button type="button" onClick={() => del(r)} className="rounded-lg border border-red-300 px-3 py-1.5 text-xs font-bold text-red-700">{L({ ar: 'حذف', en: 'Delete' })}</button></div></td>
           </tr>)}</tbody></table></div>}
+      {rep && <ReportModal r={rep} onClose={() => setRep(null)} />}
       {edit && <div className="fixed inset-0 z-[90] grid place-items-center bg-black/50 p-4" role="dialog" aria-modal="true" onClick={(e) => e.target === e.currentTarget && setEdit(null)}>
         <div className="card w-full max-w-md space-y-4 bg-[var(--surface)] p-6"><b className="text-lg">{L({ ar: 'تعديل الطلب', en: 'Edit request' })} {edit.ref}</b>
           {[['name', { ar: 'الاسم', en: 'Name' }], ['phone', { ar: 'الموبايل', en: 'Phone' }], ['slot', { ar: 'الميعاد', en: 'Time slot' }], ['notes', { ar: 'ملاحظات', en: 'Notes' }]].map(([k, l]) => <div key={k}><label htmlFor={'e-' + k} className="mb-1 block text-sm font-bold">{L(l)}</label><input id={'e-' + k} className="field" value={edit[k] || ''} onChange={(e) => setEdit({ ...edit, [k]: e.target.value })} /></div>)}
@@ -308,7 +340,7 @@ export function Policies() {
   const items = [
     [{ ar: 'الإلغاء وإعادة الجدولة', en: 'Cancellation & rescheduling' }, { ar: 'تقدر تلغي أو تأجل الحصة مجانًا قبلها بـ 12 ساعة. لو المعلم اعتذر، بنعيد جدولة الحصة أو نرجع قيمتها.', en: 'Cancel or reschedule free of charge up to 12 hours before a session. If a teacher cancels, the session is rescheduled or refunded.' }],
     [{ ar: 'الاسترجاع', en: 'Refunds' }, { ar: 'استرجاع كامل خلال 7 أيام من الاشتراك لو محضرتش أكتر من حصة واحدة، والحصص المتبقية بتترد بنسبتها بعد كده.', en: 'Full refund within 7 days of subscribing if no more than one session was attended; remaining sessions are refunded pro rata after that.' }],
-    [{ ar: 'الخصوصية', en: 'Privacy' }, { ar: 'بنجمع الاسم والموبايل والإيميل بس لتنظيم الحصص. مش بنبيع البيانات، ومش بنجمع بيانات بطاقات (الدفع في النسخة دي تجريبي).', en: 'We only collect name, phone and email to organise sessions. We never sell data and never collect card details (payment in this version is simulated).' }],
+    [{ ar: 'الخصوصية', en: 'Privacy' }, { ar: 'بنجمع الاسم والموبايل والإيميل لتنظيم الحصص. لو عندك حساب، بنحفظ معاه تقدّمك في القراءة والحفظ وتقارير حصصك. مش بنبيع البيانات، ومش بنجمع بيانات بطاقات (الدفع في النسخة دي تجريبي).', en: 'We collect name, phone and email to organise sessions. If you have an account, we also save your reading and memorisation progress and your session reports with it. We never sell data and never collect card details (payment in this version is simulated).' }],
     [{ ar: 'الدعم', en: 'Support' }, { ar: 'رد خلال 24 ساعة على الإيميل أو واتساب.', en: 'Reply within 24 hours by email or WhatsApp.' }],
   ]
   return <Wrap title={L({ ar: 'السياسات', en: 'Policies' })}><div className="space-y-4">{items.map(([h, p], i) => <div key={i} className="card p-6"><h2 className="text-lg font-bold">{L(h)}</h2><p className="muted mt-2">{L(p)}</p></div>)}</div></Wrap>

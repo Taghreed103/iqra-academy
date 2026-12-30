@@ -128,6 +128,12 @@ export async function listChanges() {
 export async function decideChange(id, approve, note) {
   const { error } = await sb.rpc('decide_change', { p_id: id, p_approve: approve, p_note: note || null }); if (error) throw error
 }
+/* ---------------- Session reports ---------------- */
+export async function listReports(requestIds) {
+  if (!sb || !requestIds.length) return []
+  const { data } = await sb.from('reports').select('*').in('request_id', requestIds).order('session_date', { ascending: false }).order('created_at', { ascending: false }); return data || []
+}
+export async function addReport(r) { const { error } = await sb.from('reports').insert(r); if (error) throw error }
 export function onTableChange(table, cb) {
   if (!sb) return () => {}
   const ch = sb.channel(table + '-live-' + uid()).on('postgres_changes', { event: '*', schema: 'public', table }, cb).subscribe()

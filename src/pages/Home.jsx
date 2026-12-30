@@ -6,10 +6,12 @@ import { img, paths, teachers, testimonials } from '../lib/data'
 import { Reveal, SplitTitle, Magnetic, Counter, Tilt } from '../components/motion'
 import { SectionHead, TeacherCard, PathCard, Stars } from '../components/Cards'
 import { Check } from '../components/Icons'
+import { ResumeCard } from '../components/Journey'
+import { useJourney } from '../lib/journey'
 
 export function Stats() {
   const { L } = usePrefs()
-  const s = [[50, '+', { ar: 'معلم مجاز', en: 'Certified teachers' }], [114, '', { ar: 'سورة قراءة واستماع', en: 'Surahs to read and hear' }], [15, '+', { ar: 'دولة', en: 'Countries' }], [2, '', { ar: 'لغتين: عربي وإنجليزي', en: 'Languages: Arabic & English' }]]
+  const s = [[114, '', { ar: 'سورة قراءة واستماع', en: 'Surahs to read and hear' }], [13, '', { ar: 'قارئ تختار منهم', en: 'Reciters to choose from' }], [20, '', { ar: 'دقيقة أول حصة مجانًا', en: 'Minutes free, first session' }], [2, '', { ar: 'لغتين: عربي وإنجليزي', en: 'Languages: Arabic & English' }]]
   return (
     <section aria-label="Stats" className="wrap -mt-12 relative z-10">
       <Reveal className="card grid grid-cols-2 gap-6 p-8 shadow-xl md:grid-cols-4">
@@ -23,10 +25,11 @@ export function Stats() {
 
 export function Testimonials() {
   const { L } = usePrefs()
+  if (!testimonials.length) return null // shown again as soon as real reviews are added to lib/data.js
   const row = [...testimonials, ...testimonials]
   return (
     <section className="overflow-hidden py-24" aria-labelledby="t-h">
-      <div className="wrap"><SectionHead center eyebrow={L({ ar: 'آراء أولياء الأمور', en: 'Testimonials' })} title={L({ ar: 'عائلات في 15 دولة بتثق فينا', en: 'Families in 15 countries trust us' })} /><p className="muted -mt-6 mb-6 text-center text-xs">{L({ ar: 'آراء تجريبية للعرض (Demo)', en: 'Demo reviews for presentation' })}</p></div>
+      <div className="wrap"><SectionHead center eyebrow={L({ ar: 'آراء أولياء الأمور', en: 'Testimonials' })} title={L({ ar: 'قالوا عن تجربتهم معانا', en: 'What families say' })} /></div>
       <div className="group relative [mask-image:linear-gradient(90deg,transparent,#000_10%,#000_90%,transparent)]">
         <ul className="flex w-max gap-5 animate-marquee group-hover:[animation-play-state:paused]">
           {row.map((x, k) => (
@@ -59,7 +62,7 @@ export function CTA() {
 }
 
 export default function Home() {
-  const { L, t } = usePrefs()
+  const { L, t } = usePrefs(); const j = useJourney()
   const hero = useRef(null)
   const reduce = useReducedMotion()
   const { scrollYProgress } = useScroll({ target: hero, offset: ['start start', 'end start'] })
@@ -71,10 +74,10 @@ export default function Home() {
     ['3d-shield', { ar: 'آمن للأطفال', en: 'Safe for kids' }, { ar: 'حصص مسجلة ومعلمات للبنات وبيئة تعليمية آمنة.', en: 'Recorded sessions, female teachers for girls, a safe environment.' }],
   ]
   const steps = [
-    ['3d-quiz', { ar: 'اختبار تحديد المسار', en: 'Take the placement test' }],
-    ['3d-profile', { ar: 'اختار معلمك', en: 'Pick your teacher' }],
-    ['3d-calendar', { ar: 'احجز الحصة التجريبية', en: 'Book your free trial' }],
-    ['3d-trophy', { ar: 'ابدأ رحلتك وتابع تقدمك', en: 'Start and track progress' }],
+    ['3d-quiz', { ar: 'اختبار تحديد المسار', en: 'Take the placement test' }, '/quiz'],
+    ['3d-profile', { ar: 'اختار معلمك', en: 'Pick your teacher' }, '/teachers'],
+    ['3d-calendar', { ar: 'احجز الحصة التجريبية', en: 'Book your free trial' }, '/trial'],
+    ['3d-trophy', { ar: 'ابدأ رحلتك وتابع تقدمك', en: 'Start and track progress' }, '/journey'],
   ]
   return (
     <>
@@ -92,6 +95,7 @@ export default function Home() {
               <Magnetic><Link to="/book" className="btn btn-cta h-14 px-7 text-base">{t('bookPaid')}</Link></Magnetic>
               <Link to="/teachers" className="btn btn-light h-14 px-7">{L({ ar: 'تصفح المعلمين', en: 'Browse teachers' })}</Link>
             </Reveal>
+            <Reveal i={3}><p className="text-sm text-white/80">{L({ ar: 'مش عارف تبدأ منين؟ ', en: 'Not sure where to start? ' })}<Link to="/quiz" className="font-bold text-gold underline underline-offset-4">{L({ ar: 'اعرف مسارك في دقيقة', en: 'Find your path in a minute' })}</Link></p></Reveal>
             <Reveal i={4} className="flex flex-wrap items-center gap-x-6 gap-y-2 pt-2 text-sm font-bold">
               {[{ ar: '114 سورة قراءة واستماع', en: '114 surahs to read and hear' }, { ar: 'عربي وإنجليزي', en: 'Arabic & English' }].map((x) => <span key={x.en} className="flex items-center gap-2"><span className="text-gold"><Check /></span>{L(x)}</span>)}
             </Reveal>
@@ -110,6 +114,7 @@ export default function Home() {
         </div>
       </section>
       <Stats />
+      {j.last && <div className="wrap mt-8"><ResumeCard /></div>}
 
       <section className="wrap py-24" aria-labelledby="paths">
         <div className="flex flex-wrap items-end justify-between gap-4"><SectionHead eyebrow={t('paths')} title={L({ ar: 'اختار المسار اللي يناسبك', en: 'Choose the right path' })} sub={L({ ar: 'مسارات واضحة بمستويات وتقييم بعد كل مستوى.', en: 'Clear paths with levels and an assessment after each one.' })} /><Link to="/paths" className="btn btn-ghost mb-12">{L({ ar: 'كل المسارات', en: 'All paths' })}</Link></div>
@@ -131,14 +136,25 @@ export default function Home() {
         <SectionHead center eyebrow={L({ ar: 'بتشتغل إزاي؟', en: 'How it works' })} title={L({ ar: '4 خطوات وتبدأ', en: '4 steps to start' })} />
         <ol className="relative grid gap-6 md:grid-cols-4">
           <div className="absolute inset-x-[12%] top-14 hidden h-0.5 bg-gradient-to-r from-brand-300 via-gold to-brand-300 md:block" aria-hidden="true" />
-          {steps.map(([ic, h], i) => (
+          {steps.map(([ic, h, to], i) => (
             <Reveal as="li" key={i} i={i} className="relative text-center">
-              <div className="mx-auto grid size-28 place-items-center rounded-full border-4 border-[var(--bg)] bg-mint shadow-lg dark:bg-brand-700"><img src={img(ic)} alt="" width="72" height="72" loading="lazy" className="size-18" /></div>
+              <Link to={to} className="group block"><div className="mx-auto grid size-28 place-items-center transition group-hover:-translate-y-1 rounded-full border-4 border-[var(--bg)] bg-mint shadow-lg dark:bg-brand-700"><img src={img(ic)} alt="" width="72" height="72" loading="lazy" className="size-18" /></div>
               <span className="mx-auto -mt-4 grid size-8 place-items-center rounded-full bg-cta text-sm font-bold text-white relative">{i + 1}</span>
-              <h3 className="mt-3 font-bold">{L(h)}</h3>
+              <h3 className="mt-3 font-bold group-hover:text-[var(--link)] group-hover:underline">{L(h)}</h3></Link>
             </Reveal>
           ))}
         </ol>
+      </section>
+
+      <section className="wrap pb-24" aria-labelledby="jr">
+        <Reveal className="grid items-center gap-10 overflow-hidden rounded-[32px] bg-mint p-7 text-deep md:grid-cols-2 md:p-12">
+          <div className="space-y-5">
+            <h2 id="jr" className="text-3xl font-black leading-tight md:text-[40px]">{L({ ar: 'رحلة تشجّعك تفتح المصحف كل يوم', en: 'A journey that brings you back every day' })}</h2>
+            <ul className="space-y-4">{[['3d-target', { ar: 'ورد يومي بالدقايق اللي تناسبك', en: 'A daily wird in the minutes you choose' }], ['3d-chart', { ar: 'خريطة لكل السور، بتلوّنها وإنت بتحفظ', en: 'A map of all surahs that you colour as you memorise' }], ['3d-trophy', { ar: 'شهادة لكل سورة، تتحمل صورة وتشاركها', en: 'A certificate for every surah, ready to share' }]].map(([ic, l]) => <li key={ic} className="flex items-center gap-4 text-lg font-bold"><img src={img(ic)} alt="" width="52" height="52" loading="lazy" className="size-13" />{L(l)}</li>)}</ul>
+            <div className="flex flex-wrap gap-3"><Link to="/journey" className="btn btn-primary">{L({ ar: 'ابدأ رحلتي', en: 'Start my journey' })}</Link><Link to="/quran" className="btn border-[1.5px] border-brand text-brand">{L({ ar: 'افتح المصحف', en: 'Open the Quran' })}</Link></div>
+          </div>
+          <Link to="/journey?cert=112" className="block" aria-label={L({ ar: 'شوف الشهادة', en: 'See the certificate' })}><img src={img(L({ ar: 'certificate-ar', en: 'certificate-en' }))} alt={L({ ar: 'مثال لشهادة حفظ سورة من أكاديمية اقرأ', en: 'Example of an Iqra Academy certificate' })} width="1000" height="750" loading="lazy" className="w-full rotate-1 rounded-2xl shadow-2xl transition duration-500 hover:rotate-0" /></Link>
+        </Reveal>
       </section>
 
       <section className="bg-[var(--surface)] py-24" aria-labelledby="teach">

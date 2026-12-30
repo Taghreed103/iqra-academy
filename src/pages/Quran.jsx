@@ -7,6 +7,8 @@ import { useFavs, toggleFav } from '../lib/favs'
 import { useStudent } from '../lib/student'
 import { img } from '../lib/data'
 import { usePrefs } from '../lib/prefs'
+import { useJourney, useReadingTime, setLast, setHifz, isMemorised, addSeconds } from '../lib/journey'
+import { ResumeCard, WirdPill } from '../components/Journey'
 
 const API = 'https://api.alquran.cloud/v1'
 const cached = async (key, url) => {
@@ -59,6 +61,7 @@ export function QuranIndex() {
       <span className="text-sm font-bold text-[var(--link)]">{L({ ar: 'المصحف الشريف', en: 'The Holy Quran' })}</span>
       <h1 className="mt-2 text-4xl font-black md:text-5xl">{L({ ar: 'سور القرآن الكريم', en: 'Surahs of the Quran' })}</h1>
       <p className="muted mt-3 max-w-2xl">{L({ ar: '١١٤ سورة بالرسم العثماني والتشكيل الكامل، مع تلاوات لأشهر القراء.', en: '114 surahs in Uthmani script with full diacritics, plus recitations by renowned reciters.' })}</p>
+      <div className="mt-8 grid gap-3 md:grid-cols-2"><ResumeCard /><Link to="/journey" className="card flex items-center gap-4 p-4 transition hover:border-brand sm:p-5"><img src={img('3d-target')} alt="" width="56" height="56" className="size-14" /><span className="min-w-0 flex-1"><b className="block text-lg">{L({ ar: 'رحلتي', en: 'My journey' })}</b><span className="muted text-sm">{L({ ar: 'وردك اليومي وخريطة حفظك وشهاداتك', en: 'Your daily wird, memorisation map and certificates' })}</span></span></Link></div>
       <div className="mt-8 flex flex-wrap gap-3">
         <input className="field max-w-sm" placeholder={L({ ar: 'ابحث باسم السورة أو رقمها', en: 'Search by name or number' })} aria-label="Search" value={q} onChange={(e) => setQ(e.target.value)} />
         <div className="flex rounded-2xl bg-[var(--subtle)] p-1">{[['all', { ar: 'الكل', en: 'All' }], ['Meccan', { ar: 'مكية', en: 'Meccan' }], ['Medinan', { ar: 'مدنية', en: 'Medinan' }]].map(([k, l]) => <button key={k} type="button" onClick={() => setType(k)} aria-pressed={type === k} className={`rounded-xl px-4 py-2 text-sm font-bold ${type === k ? 'bg-[var(--surface)] shadow' : 'muted'}`}>{L(l)}</button>)}</div>
@@ -84,6 +87,19 @@ export function Surah() {
   const { L, isAr } = usePrefs(); useQuranFont()
   const n = Math.min(114, Math.max(1, +useParams().n || 1))
   const [d, setD] = useState(null); const [err, setErr] = useState(false); const [size, setSize] = useState(30)
+  const [sp] = useSearchParams(); const target = +sp.get('a') || 0
+  const j = useJourney(); useReadingTime()
+  // open at the saved ayah, then remember the first ayah on screen while the reader scrolls
+  useEffect(() => {
+    if (!d || d.number !== n) return
+    let id, moved = false
+    if (target > 1) setTimeout(() => document.getElementById(`ayah-${target}`)?.scrollIntoView({ block: 'center' }), 350)
+    const save = () => { const el = [...document.querySelectorAll('[data-ayah]')].find((x) => x.getBoundingClientRect().bottom > 130) || document.querySelector(`#ayah-${d.ayahs.length}`); if (el) setLast(n, +el.dataset.ayah, cleanName(d.name), d.englishName) }
+    const f = () => { if (!moved) { moved = true; return } clearTimeout(id); id = setTimeout(save, 900) }
+    const first = setTimeout(save, 6000)
+    window.addEventListener('scroll', f, { passive: true })
+    return () => { window.removeEventListener('scroll', f); clearTimeout(id); clearTimeout(first) }
+  }, [d, n, target])
   useEffect(() => { setD(null); setErr(false); cached(`iqra-surah-${n}`, `${API}/surah/${n}/quran-uthmani`).then(setD).catch(() => setErr(true)); scrollTo({ top: 0 }) }, [n])
   if (err) return <section className="wrap py-16"><Failed L={L} /></section>
   if (!d) return <section className="wrap py-16"><Loading /></section>
@@ -106,8 +122,15 @@ export function Surah() {
       <div className="mt-6 flex items-center justify-end gap-2 text-sm"><span className="muted">{L({ ar: 'حجم الخط', en: 'Text size' })}</span><button type="button" className="btn btn-ghost !px-3 !py-1" onClick={() => setSize((s) => Math.max(20, s - 4))} aria-label="Smaller">A−</button><button type="button" className="btn btn-ghost !px-3 !py-1" onClick={() => setSize((s) => Math.min(64, s + 4))} aria-label="Larger">A+</button></div>
       <article lang="ar" dir="rtl" className="card mt-3 p-6 md:p-10">
         {n !== 1 && n !== 9 && <p className="mb-6 text-center text-3xl text-[var(--link)]" style={QF}>{BASMALA}</p>}
-        <p className="text-justify" style={{ ...QF, fontSize: size, lineHeight: 2.3 }}>{ayahs.map((a) => <span key={a.number}>{a.text} <AyahMark n={a.numberInSurah} label={`آية ${a.numberInSurah}`} /> </span>)}</p>
+        <p className="text-justify" style={{ ...QF, fontSize: size, lineHeight: 2.3 }}>{ayahs.map((a) => <span key={a.number} id={`ayah-${a.numberInSurah}`} data-ayah={a.numberInSurah} className={target > 1 && a.numberInSurah === target ? 'rounded-lg bg-brand-100/60 dark:bg-brand-700/60' : undefined}>{a.text} <AyahMark n={a.numberInSurah} label={`آية ${a.numberInSurah}`} /> </span>)}</p>
       </article>
+      <div className="card mt-6 grid gap-6 p-6 md:grid-cols-2 md:p-8">
+        <div className="space-y-3"><h2 className="text-xl font-black">{isMemorised(j, n) ? L({ ar: 'حفظت السورة دي، ما شاء الله', en: 'You memorised this surah' }) : L({ ar: 'حفظت السورة دي؟', en: 'Did you memorise this surah?' })}</h2>
+          {isMemorised(j, n) ? <div className="flex flex-wrap gap-3"><Link to={`/journey?cert=${n}`} className="btn btn-primary">{L({ ar: 'اعمل شهادتك', en: 'Make your certificate' })}</Link><button type="button" className="btn btn-ghost" onClick={() => setHifz(n, false)}>{L({ ar: 'شيل العلامة', en: 'Unmark' })}</button></div>
+            : <><p className="muted text-sm">{L({ ar: 'علّم عليها في خريطة حفظك وخد شهادة تشاركها.', en: 'Mark it on your map and get a certificate to share.' })}</p><button type="button" className="btn btn-primary" onClick={() => setHifz(n, true)}>{L({ ar: 'أيوه، حفظتها', en: 'Yes, I memorised it' })}</button></>}</div>
+        <div className="space-y-3 border-t border-[var(--line)] pt-6 md:border-s md:border-t-0 md:ps-8 md:pt-0"><h2 className="text-xl font-black">{L({ ar: 'عايز معلم يسمّعهالك؟', en: 'Want a teacher to hear you recite it?' })}</h2><p className="muted text-sm">{L({ ar: 'أول حصة 20 دقيقة مجانًا، من غير دفع.', en: 'Your first 20-minute session is free, no payment.' })}</p><Link to="/trial?path=hifz" className="btn btn-cta">{L({ ar: 'احجز حصة مجانية', en: 'Book a free session' })}</Link></div>
+      </div>
+      <WirdPill />
       <div className="mt-8 flex justify-between gap-3">{n > 1 ? <Link to={`/quran/${n - 1}`} className="btn btn-ghost">{isAr ? '→' : '←'} {L({ ar: 'السورة السابقة', en: 'Previous surah' })}</Link> : <span />}{n < 114 && <Link to={`/quran/${n + 1}`} className="btn btn-ghost">{L({ ar: 'السورة التالية', en: 'Next surah' })} {isAr ? '←' : '→'}</Link>}</div>
     </section>)
 }
@@ -192,6 +215,7 @@ function Player({ src, title, sub, onEnded, L, disabled }) {
   const a = useRef(null), box = useRef(null)
   const [st, setSt] = useState({ playing: false, t: 0, d: 0, buf: 0, wait: false, vol: 1, muted: false, rate: 1, err: false, started: false, hover: true })
   const up = (p) => setSt((s) => ({ ...s, ...p }))
+  useEffect(() => { if (!st.playing || st.wait) return; const id = setInterval(() => addSeconds(5), 5000); return () => clearInterval(id) }, [st.playing, st.wait])
   useEffect(() => { up({ playing: false, t: 0, d: 0, buf: 0, err: false, started: false }) }, [src])
   useEffect(() => { let id; const f = () => { up({ hover: true }); clearTimeout(id); id = setTimeout(() => up({ hover: false }), 2500) }; const el = box.current; el?.addEventListener('mousemove', f); return () => { el?.removeEventListener('mousemove', f); clearTimeout(id) } }, [])
   const toggle = () => { const el = a.current; if (!el || disabled) return; if (el.paused) { up({ started: true }); el.play().catch(() => up({ err: true })) } else el.pause() }
@@ -264,6 +288,7 @@ export function Listen() {
   ]
   return (
     <section className="wrap py-12">
+      <WirdPill />
       <nav className="muted mb-6 text-sm" aria-label="Breadcrumb"><Link to="/quran" className="hover:underline">{L({ ar: 'المصحف', en: 'Quran' })}</Link> / <Link to={`/quran/${n}`} className="hover:underline">{name || n}</Link> / {L({ ar: 'استماع', en: 'Listen' })}</nav>
       <div className="grid items-start gap-6 lg:grid-cols-[60px_340px_1fr]">
         <Rail items={rail} />

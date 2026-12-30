@@ -35,6 +35,9 @@ One website where anyone can find a teacher, book a time and pay.
 - 👩‍🏫 Teacher profiles with filters by path, age, gender, language and price
 - 📅 Booking calendar, clear packages and a free trial session
 - 📖 A full Quran page: read every surah or listen to it with 13 reciters
+- 🎯 "My journey": continue where you stopped, a daily goal in minutes, days in a row, a 114-surah memorisation map and a certificate you can save and share
+- 🧭 A 5-question placement quiz that suggests a path and opens the free session form with it
+- 📝 Session reports: the admin writes them, the student sees them, and they can be sent on WhatsApp
 - ❤️ Student accounts with saved recitations, bookings and notifications
 - 🛠️ Admin dashboard for bookings and orders
 - 🌍 Arabic (RTL) and English (LTR), in light and dark mode

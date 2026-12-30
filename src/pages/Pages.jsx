@@ -113,7 +113,7 @@ export function TeacherProfile() {
 export function Paths() {
   const { L, t } = usePrefs()
   return (<><PageHero eyebrow={t('paths')} title={L({ ar: 'مسارات تعليمية لكل مستوى', en: 'Learning paths for every level' })} sub={L({ ar: 'كل مسار بمستويات واضحة وتقييم وشهادة في الآخر.', en: 'Each path has clear levels, assessments and a certificate.' })} image="scene-auth-welcome" />
-    <section className="wrap py-20"><div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">{paths.map((p, i) => <PathCard key={p.id} p={p} i={i} />)}</div></section><CTA /></>)
+    <section className="wrap py-20"><Link to="/quiz" className="card mb-8 flex flex-col items-center gap-4 p-6 text-center transition hover:border-brand sm:flex-row sm:text-start"><img src={img('3d-quiz')} alt="" width="64" height="64" className="size-16" /><span className="flex-1"><b className="block text-xl">{L({ ar: 'مش عارف تختار؟', en: 'Not sure which one?' })}</b><span className="muted">{L({ ar: 'جاوب على 5 أسئلة ونرشّحلك المسار المناسب.', en: 'Answer 5 questions and we suggest the right path.' })}</span></span><span className="btn btn-primary">{L({ ar: 'ابدأ الاختبار', en: 'Start the quiz' })}</span></Link><div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">{paths.map((p, i) => <PathCard key={p.id} p={p} i={i} />)}</div></section><CTA /></>)
 }
 
 export function Pricing() {

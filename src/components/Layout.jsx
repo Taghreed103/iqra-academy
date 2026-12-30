@@ -69,7 +69,7 @@ function FavBtn({ pill }) {
 }
 
 function AccountMenu({ pill }) {
-  const { L, isAr } = usePrefs(); const me = useStudent(); const [open, setOpen] = useState(false); const loc = useLocation()
+  const { L, t, isAr } = usePrefs(); const me = useStudent(); const [open, setOpen] = useState(false); const loc = useLocation()
   useEffect(() => setOpen(false), [loc.pathname, loc.search])
   useEffect(() => { if (!open) return; const f = (e) => !e.target.closest('[data-acct]') && setOpen(false); document.addEventListener('click', f); return () => document.removeEventListener('click', f) }, [open])
   const item = 'flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-bold transition hover:bg-brand hover:text-white'
@@ -84,10 +84,12 @@ function AccountMenu({ pill }) {
         {me ? <>
           <div className="mb-1 flex items-center gap-3 border-b border-[var(--line)] p-3"><img src={img(me.avatar)} alt="" width="44" height="44" className="size-11 rounded-full bg-mint" /><div className="min-w-0"><b className="block truncate text-sm">{displayName(me, isAr) || '—'}</b><span className="muted block truncate text-xs">{me.email}</span></div></div>
           <Link role="menuitem" to="/account" className={item}>📅 {L({ ar: 'حجوزاتي', en: 'My bookings' })}</Link>
+          <Link role="menuitem" to="/journey" className={item}>🎯 {t('journey')}</Link>
           <Link role="menuitem" to="/favorites" className={item}>❤️ {L({ ar: 'المفضلة', en: 'Favourites' })}</Link>
           <Link role="menuitem" to="/account?tab=settings" className={item}>⚙️ {L({ ar: 'إعدادات الحساب', en: 'Account settings' })}</Link>
           <button role="menuitem" type="button" onClick={async () => { await studentSignOut(); studentChanged() }} className={`${item} w-full text-red-600 hover:!bg-red-600`}>↩ {L({ ar: 'تسجيل خروج', en: 'Sign out' })}</button>
         </> : <>
+          <Link role="menuitem" to="/journey" className={item}>🎯 {t('journey')}</Link>
           <p className="muted px-3 py-2 text-xs">{L({ ar: 'سجّل عشان تتابع حجوزاتك وتحفظ تلاواتك المفضلة', en: 'Sign in to track bookings and save favourite recitations' })}</p>
           <Link role="menuitem" to="/account?mode=in" className={item}>🔑 {L({ ar: 'تسجيل دخول', en: 'Sign in' })}</Link>
           <Link role="menuitem" to="/account?mode=up" className={`${item} bg-brand-100 text-brand dark:bg-[#0A2A1E]`}>✨ {L({ ar: 'إنشاء حساب جديد', en: 'Create an account' })}</Link>
@@ -118,6 +120,7 @@ function MobileMenu({ onClose, notifs }) {
         </div>
         <nav aria-label="Mobile"><ul className="mt-3 border-t border-white/15 pt-2">
           {links.map(([to, k]) => <li key={to}><NavLink to={to} end onClick={onClose} className={({ isActive }) => `flex min-h-12 items-center rounded-xl px-4 text-base font-bold transition hover:bg-white/10 ${isActive ? 'bg-white/10 text-gold' : 'text-white'}`}>{t(k)}</NavLink></li>)}
+          {[['/journey', 'journey'], ['/quiz', 'quiz']].map(([to, k]) => <li key={to}><NavLink to={to} onClick={onClose} className={({ isActive }) => `flex min-h-12 items-center rounded-xl px-4 text-base font-bold transition hover:bg-white/10 ${isActive ? 'bg-white/10 text-gold' : 'text-white'}`}>{t(k)}</NavLink></li>)}
         </ul></nav>
         <Link to="/trial" onClick={onClose} className="btn btn-cta mt-3 w-full">{t('book')}</Link>
         <Link to="/book" onClick={onClose} className="btn btn-light mt-2 w-full">{t('bookPaid')}</Link>
@@ -177,13 +180,13 @@ export function Header() {
 }
 
 export function Footer() {
-  const { t } = usePrefs()
+  const { L, t } = usePrefs()
   return (
     <footer className="bg-deep text-white/85 pattern">
       <div className="wrap grid gap-10 py-16 sm:grid-cols-2 lg:grid-cols-4">
         <div className="space-y-4"><Logo /><p className="text-sm text-white/75">{t('footerAbout')}</p></div>
-        <nav aria-label={t('quick')}><h2 className="mb-4 font-bold text-white">{t('quick')}</h2><ul className="space-y-2.5 text-sm">{links.slice(0, 4).map(([to, k]) => <li key={to}><Link className="hover:text-gold" to={to}>{t(k)}</Link></li>)}</ul></nav>
-        <nav aria-label={t('academy')}><h2 className="mb-4 font-bold text-white">{t('academy')}</h2><ul className="space-y-2.5 text-sm">{links.slice(4).map(([to, k]) => <li key={to}><Link className="hover:text-gold" to={to}>{t(k)}</Link></li>)}<li><Link className="hover:text-gold" to="/trial">{t('book')}</Link></li><li><Link className="hover:text-gold" to="/book">{t('bookPaid')}</Link></li><li><Link className="hover:text-gold" to="/contact">{t('contact')}</Link></li><li><Link className="hover:text-gold" to="/account">{t('account')}</Link></li><li><Link className="hover:text-gold" to="/policies">Policies</Link></li></ul></nav>
+        <nav aria-label={t('quick')}><h2 className="mb-4 font-bold text-white">{t('quick')}</h2><ul className="space-y-2.5 text-sm">{links.slice(0, 4).map(([to, k]) => <li key={to}><Link className="hover:text-gold" to={to}>{t(k)}</Link></li>)}{[['/journey', 'journey'], ['/quiz', 'quiz']].map(([to, k]) => <li key={to}><Link className="hover:text-gold" to={to}>{t(k)}</Link></li>)}</ul></nav>
+        <nav aria-label={t('academy')}><h2 className="mb-4 font-bold text-white">{t('academy')}</h2><ul className="space-y-2.5 text-sm">{links.slice(4).map(([to, k]) => <li key={to}><Link className="hover:text-gold" to={to}>{t(k)}</Link></li>)}<li><Link className="hover:text-gold" to="/trial">{t('book')}</Link></li><li><Link className="hover:text-gold" to="/book">{t('bookPaid')}</Link></li><li><Link className="hover:text-gold" to="/contact">{t('contact')}</Link></li><li><Link className="hover:text-gold" to="/account">{t('account')}</Link></li><li><Link className="hover:text-gold" to="/policies">{L({ ar: 'السياسات والشروط', en: 'Policies' })}</Link></li></ul></nav>
         <div><h2 className="mb-4 font-bold text-white">{t('contact')}</h2><ul className="space-y-2.5 text-sm"><li><a href="https://wa.me/201021012724" className="hover:text-gold"><bdi dir="ltr">+20 102 101 2724</bdi></a></li><li><a href="mailto:engtaghreedsaid@gmail.com" className="hover:text-gold">engtaghreedsaid@gmail.com</a></li></ul></div>
       </div>
       <div className="wrap flex flex-wrap justify-between gap-3 border-t border-white/15 py-6 text-xs"><span>{t('rights')}</span><span className="text-gold">{t('design')}</span></div>
