@@ -92,13 +92,16 @@ export function Surah() {
   // open at the saved ayah, then remember the first ayah on screen while the reader scrolls
   useEffect(() => {
     if (!d || d.number !== n) return
-    let id, moved = false
-    if (target > 1) setTimeout(() => document.getElementById(`ayah-${target}`)?.scrollIntoView({ block: 'center' }), 350)
-    const save = () => { const el = [...document.querySelectorAll('[data-ayah]')].find((x) => x.getBoundingClientRect().bottom > 130) || document.querySelector(`#ayah-${d.ayahs.length}`); if (el) setLast(n, +el.dataset.ayah, cleanName(d.name), d.englishName) }
-    const f = () => { if (!moved) { moved = true; return } clearTimeout(id); id = setTimeout(save, 900) }
-    const first = setTimeout(save, 6000)
+    let id, base = null // base: where the page settled; only a real scroll away from it moves the bookmark
+    const here = () => location.hash.split('?')[0] === `#/quran/${n}` // leaving the page scrolls to the top: ignore that
+    const mark = (a) => setLast(n, a, cleanName(d.name), d.englishName)
+    const save = () => { if (!here()) return; const el = [...document.querySelectorAll('[data-ayah]')].find((x) => x.getBoundingClientRect().bottom > 130) || document.querySelector(`#ayah-${d.ayahs.length}`); if (el) mark(+el.dataset.ayah) }
+    const jump = setTimeout(() => { if (target > 1) { const el = document.getElementById(`ayah-${target}`); if (el) window.scrollTo({ top: el.getBoundingClientRect().top + scrollY - 140, behavior: 'instant' }) } }, 350)
+    const settle = setTimeout(() => { base = scrollY }, 700)
+    const first = setTimeout(() => { if (here() && Math.abs(scrollY - base) < 150) mark(target > 1 ? target : 1) }, 6000)
+    const f = () => { if (base === null || Math.abs(scrollY - base) < 150) return; clearTimeout(id); id = setTimeout(save, 900) }
     window.addEventListener('scroll', f, { passive: true })
-    return () => { window.removeEventListener('scroll', f); clearTimeout(id); clearTimeout(first) }
+    return () => { window.removeEventListener('scroll', f); [id, jump, settle, first].forEach(clearTimeout) }
   }, [d, n, target])
   useEffect(() => { setD(null); setErr(false); cached(`iqra-surah-${n}`, `${API}/surah/${n}/quran-uthmani`).then(setD).catch(() => setErr(true)); scrollTo({ top: 0 }) }, [n])
   if (err) return <section className="wrap py-16"><Failed L={L} /></section>
