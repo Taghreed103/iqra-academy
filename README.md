@@ -8,6 +8,8 @@
 
 </div>
 
+> **Demo data:** the teacher ratings (such as 4.9), review counts (such as 186) and student numbers on the site are sample data, not real ones. Payment is in test mode, so no real money is charged.
+
 ## 📸 Screenshots
 
 ![Iqra Academy home page](docs/screenshots/home.jpg)
